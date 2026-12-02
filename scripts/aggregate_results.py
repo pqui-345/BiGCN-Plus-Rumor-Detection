@@ -18,6 +18,9 @@ from matplotlib.ticker import FuncFormatter
 import numpy as np
 import pandas as pd
 
+plt.rcParams["font.sans-serif"] = ["DejaVu Sans"]
+plt.rcParams["axes.unicode_minus"] = False
+
 ROOT_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if ROOT_DIR not in sys.path:
     sys.path.insert(0, ROOT_DIR)
@@ -403,7 +406,8 @@ def build_tree_sparsity_analysis(items, results_dir, tables_dir, fig_dir):
         ymin = max(0.35, float(sub_ds["Accuracy"].min()) - 0.10)
         ax.set_ylim(ymin, min(1.03, float(sub_ds["Accuracy"].max()) + 0.09))
         ax.yaxis.set_major_formatter(_vi_comma_fmt(2))
-        ax.set_ylabel("Độ chính xác Out-Of-Fold (Accuracy)", fontsize=10.5)
+        ax.set_xlabel("Mô hình đối sánh (3 tầng quy mô cây theo số nút)", fontsize=10.2)
+        ax.set_ylabel("Accuracy ngoài mẫu (thang [0; 1])", fontsize=10.5)
         ax.set_title(f"{ds} — Độ bền hiệu năng theo phân tầng quy mô cây lan truyền", fontsize=12)
         ax.legend(fontsize=9.2, loc="lower right", framealpha=0.92)
         ax.grid(True, axis="y", ls="--", alpha=0.35)
@@ -531,12 +535,12 @@ def build_early_detection_summary(items, results_dir, tables_dir, fig_dir):
             ax2.plot(x, sub_m["F1_Mean"], color=color, ls=ls, marker=marker or None, lw=lw, zorder=zorder, label=m, markersize=5.5)
 
         for ax, ylab, title_s in [
-            (ax1, "Độ chính xác trung bình (Accuracy)", f"{ds} — Accuracy phát hiện sớm theo thời gian"),
-            (ax2, "Macro-F1 trung bình", f"{ds} — Macro-F1 phát hiện sớm theo thời gian"),
+            (ax1, "Accuracy trung bình (thang [0; 1])", f"{ds} — Accuracy phát hiện sớm theo thời gian"),
+            (ax2, "Macro-F1 trung bình (thang [0; 1])", f"{ds} — Macro-F1 phát hiện sớm theo thời gian"),
         ]:
             ax.set_xticks(x)
             ax.set_xticklabels(x_labels, fontsize=9.8)
-            ax.set_xlabel("Ngưỡng thời gian quan sát sau bài đăng gốc", fontsize=10.2)
+            ax.set_xlabel("Ngưỡng thời gian quan sát sau bài gốc (phút / giờ)", fontsize=10.2)
             ax.set_ylabel(ylab, fontsize=10.2)
             ax.set_title(title_s, fontsize=11.5)
             ax.yaxis.set_major_formatter(_vi_comma_fmt(2))
@@ -635,7 +639,8 @@ def _plot_single_dataset_bars(sub, ds, out_path):
     ax.set_ylim(ymin, 1.0)
     ax.yaxis.set_major_formatter(_vi_comma_fmt(2))
     ax.set_title(f"{ds} — Đối sánh {len(sub)} mô hình (25 lượt chạy: 5 seeds × 5 folds)", fontsize=12.5)
-    ax.set_ylabel("Điểm số trung bình", fontsize=11)
+    ax.set_xlabel("Cấu hình mô hình thực nghiệm", fontsize=10.5)
+    ax.set_ylabel("Điểm số trung bình (thang [0; 1])", fontsize=10.8)
     ax.grid(True, axis="y", ls="--", alpha=0.35)
     ax.legend(fontsize=10, loc="lower right")
     plt.tight_layout()
@@ -681,7 +686,8 @@ def _plot_ablation_bars(sub, ds, out_path):
     ax.set_ylim(ymin, min(1.03, ymax_data + 0.048))
     ax.yaxis.set_major_formatter(_vi_comma_fmt(2))
     ax.set_title(f"{ds} — Giải phẫu đóng góp từng thành phần kiến trúc", fontsize=12)
-    ax.set_ylabel("Độ chính xác / Macro-F1", fontsize=10.8)
+    ax.set_xlabel("Biến thể giải phẫu kiến trúc", fontsize=10.5)
+    ax.set_ylabel("Accuracy / Macro-F1 (thang [0; 1])", fontsize=10.8)
     ax.grid(True, axis="y", ls="--", alpha=0.35)
     ax.legend(fontsize=9.8, loc="lower right")
     plt.tight_layout()
@@ -712,28 +718,43 @@ def _place_non_overlapping_annotations(fig, ax, entries, occupied_boxes):
     placed_boxes = list(occupied_boxes)
 
     candidates = [
-        (7, 4, "left", "bottom"),
-        (7, -6, "left", "top"),
-        (-7, 4, "right", "bottom"),
-        (-7, -6, "right", "top"),
-        (0, 12, "center", "bottom"),
-        (0, -12, "center", "top"),
-        (16, 10, "left", "bottom"),
-        (16, -12, "left", "top"),
-        (-16, 10, "right", "bottom"),
-        (-16, -12, "right", "top"),
-        (26, 0, "left", "center"),
-        (-26, 0, "right", "center"),
-        (22, 18, "left", "bottom"),
-        (-22, 18, "right", "bottom"),
-        (22, -20, "left", "top"),
-        (-22, -20, "right", "top"),
-        (0, 24, "center", "bottom"),
-        (0, -24, "center", "top"),
-        (34, 14, "left", "bottom"),
-        (-34, 14, "right", "bottom"),
-        (34, -18, "left", "top"),
-        (-34, -18, "right", "top"),
+        (8, 5, "left", "bottom"),
+        (8, -7, "left", "top"),
+        (-8, 5, "right", "bottom"),
+        (-8, -7, "right", "top"),
+        (0, 14, "center", "bottom"),
+        (0, -14, "center", "top"),
+        (18, 12, "left", "bottom"),
+        (18, -14, "left", "top"),
+        (-28, 12, "right", "bottom"),
+        (-28, -22, "right", "top"),
+        (28, 0, "left", "center"),
+        (-34, 0, "right", "center"),
+        (24, 20, "left", "bottom"),
+        (-24, 20, "right", "bottom"),
+        (24, -22, "left", "top"),
+        (-24, -26, "right", "top"),
+        (0, 26, "center", "bottom"),
+        (0, -26, "center", "top"),
+        (36, 16, "left", "bottom"),
+        (-36, 16, "right", "bottom"),
+        (36, -20, "left", "top"),
+        (-38, -26, "right", "top"),
+        (48, 22, "left", "bottom"),
+        (-48, 22, "right", "bottom"),
+        (48, -24, "left", "top"),
+        (-48, -24, "right", "top"),
+        (60, 6, "left", "center"),
+        (-60, 6, "right", "center"),
+        (60, -14, "left", "top"),
+        (-60, -14, "right", "top"),
+        (0, 36, "center", "bottom"),
+        (0, -36, "center", "top"),
+        (30, -36, "left", "top"),
+        (-30, -36, "right", "top"),
+        (70, -28, "left", "top"),
+        (-70, 28, "right", "bottom"),
+        (-70, -28, "right", "top"),
     ]
 
     for item in entries:
@@ -760,6 +781,7 @@ def _place_non_overlapping_annotations(fig, ax, entries, occupied_boxes):
                 fontweight=item["fontweight"],
                 color=item["color"],
                 arrowprops=arrow,
+                bbox=dict(boxstyle="round,pad=0.14", fc="white", ec="none", alpha=0.80),
                 zorder=6 if item["priority"] == 0 else 4,
             )
             box = ann.get_window_extent(renderer)
@@ -902,12 +924,12 @@ def plot_figures(df, fig_dir):
             }
         )
 
-    ax.set_xlim(min(all_xs) - 0.015, max(all_xs) + 0.020)
-    ax.set_ylim(min(all_ys) - 0.016, max(all_ys) + 0.013)
+    ax.set_xlim(min(all_xs) - 0.026, max(all_xs) + 0.024)
+    ax.set_ylim(min(all_ys) - 0.020, max(all_ys) + 0.016)
     ax.xaxis.set_major_formatter(_vi_comma_fmt(2))
     ax.yaxis.set_major_formatter(_vi_comma_fmt(2))
-    ax.set_xlabel("Độ chính xác trên Twitter15 (Accuracy)", fontsize=11)
-    ax.set_ylabel("Độ chính xác trên Twitter16 (Accuracy)", fontsize=11)
+    ax.set_xlabel("Độ chính xác trên Twitter15 (Accuracy, thang [0; 1])", fontsize=11)
+    ax.set_ylabel("Độ chính xác trên Twitter16 (Accuracy, thang [0; 1])", fontsize=11)
     ax.set_title("Định vị hiệu năng trên Twitter15 và Twitter16 so với công trình quốc tế", fontsize=12)
     leg = ax.legend(fontsize=8.8, loc="lower right", framealpha=0.94)
     ax.grid(True, ls="--", alpha=0.35)
@@ -920,7 +942,7 @@ def plot_figures(df, fig_dir):
     occupied = [leg.get_window_extent(renderer)]
     for px, py in zip(all_xs, all_ys):
         disp_x, disp_y = ax.transData.transform((px, py))
-        occupied.append(Bbox.from_bounds(disp_x - 13.0, disp_y - 13.0, 26.0, 26.0))
+        occupied.append(Bbox.from_bounds(disp_x - 16.5, disp_y - 16.5, 33.0, 33.0))
 
     label_entries.sort(key=lambda e: (e["priority"], -e["y"]))
     _place_non_overlapping_annotations(fig, ax, label_entries, occupied)

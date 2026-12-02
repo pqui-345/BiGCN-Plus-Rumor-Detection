@@ -53,6 +53,29 @@ LABEL_NAMES_VI = {
     3: "UR — Tin chưa kiểm chứng (Unverified)",
 }
 
+VERDICT_META = {
+    "NR": {
+        "stamp": "TIN THẬT · NR",
+        "title": "Tin thật / Bình luận thường",
+        "risk": "Độ tin cậy cao",
+    },
+    "FR": {
+        "stamp": "TIN GIẢ · FR",
+        "title": "Tin đồn sai sự thật (False Rumor)",
+        "risk": "Cảnh báo tin giả",
+    },
+    "TR": {
+        "stamp": "TIN XÁC THỰC · TR",
+        "title": "Tin đồn được xác thực (True Rumor)",
+        "risk": "Đã kiểm chứng",
+    },
+    "UR": {
+        "stamp": "CHƯA KIỂM CHỨNG · UR",
+        "title": "Tin chưa kiểm chứng (Unverified)",
+        "risk": "Cần kiểm chứng thêm",
+    },
+}
+
 GRAPH_STAT_NAMES_VI = [
     ("log1p(|V|)/8", "Quy mô nút cây (log)"),
     ("log1p(|E|)/8", "Mật độ cạnh lan truyền (log)"),
@@ -238,6 +261,7 @@ class DemoEngine:
         self.bundles = {}
         self.models = {}
         self.datasets = {}
+        self.doc_tfidf = {}
         self.event_catalog = {}
         self._load_all()
 
@@ -290,6 +314,8 @@ class DemoEngine:
                 "trees": trees,
                 "tid_to_idx": tid_to_idx,
             }
+            b3a = bundle["branch3_artifacts"]
+            self.doc_tfidf[ds] = transform_sublinear_tfidf_texts(docs, b3a["vocab"], b3a["idf"])
             self.event_catalog[ds] = self._build_event_catalog(ds)
 
     def _build_event_catalog(self, ds):
@@ -379,7 +405,143 @@ class DemoEngine:
         items.sort(key=lambda x: -abs(x["score"]))
         return items[:top_k]
 
-    def infer_single(self, ds, text, tree, include_tokens=True):
+    def _extract_token_highlights(self, ds, Xt, pred_cls, top_k=12):
+        b3a = self.bundles[ds]["branch3_artifacts"]
+        vocab = b3a["vocab"]
+        W_text = b3a["W_text"]
+        row = Xt.getrow(0)
+        pos_items = []
+        neg_items = []
+        for idx, val in zip(row.indices, row.data):
+            tok = vocab[idx]
+            if tok.startswith("c3_") or tok.startswith("c4_"):
+                continue
+            contrib = float(val * W_text[idx, pred_cls])
+            if contrib > 0:
+                pos_items.append({"token": tok, "score": round(contrib, 5), "polarity": "support"})
+            elif contrib < 0:
+                neg_items.append({"token": tok, "score": round(contrib, 5), "polarity": "oppose"})
+
+        pos_items.sort(key=lambda x: -x["score"])
+        neg_items.sort(key=lambda x: x["score"])
+        n_pos = max(1, (top_k * 2) // 3)
+        n_neg = max(1, top_k - n_pos)
+        return pos_items[:n_pos] + neg_items[:n_neg]
+
+    def _find_nearest_cases(self, ds, Xt, exclude_tid=None, top_k=3):
+        doc_mat = self.doc_tfidf.get(ds)
+        if doc_mat is None:
+            return []
+        sims = np.asarray((doc_mat @ Xt.T).toarray()).ravel()
+        ddata = self.datasets[ds]
+        order = np.argsort(-sims)
+        cases = []
+        for idx in order:
+            sim = float(sims[idx])
+            if sim <= 0.05:
+                break
+            tid = ddata["ids"][idx]
+            if exclude_tid is not None and tid == exclude_tid:
+                continue
+            y_i = int(ddata["y"][idx])
+            t_i = ddata["trees"][idx]
+            cases.append(
+                {
+                    "tid": tid,
+                    "similarity": round(sim, 4),
+                    "true_label": LABELS[y_i],
+                    "true_label_vi": LABEL_NAMES_VI[y_i],
+                    "snippet": ddata["docs"][idx],
+                    "n_nodes": int(t_i["n_full"]),
+                    "max_depth": int(t_i["max_depth"]),
+                }
+            )
+            if len(cases) >= top_k:
+                break
+        return cases
+
+    def _build_proof_dossier(self, ds, text, tree, model_results, xai, Xt_b3, exclude_tid=None):
+        plus = model_results["BiGCN-Plus-Clean"]
+        pred_cls = int(plus["pred"])
+        pred_lbl = plus["label"]
+        conf = float(plus["probs"][pred_cls])
+        meta = VERDICT_META[pred_lbl]
+
+        ridge = model_results["TF-IDF-Ridge"]
+        text_only_lbl = ridge["label"]
+        text_only_conf = float(ridge["probs"][ridge["pred"]])
+
+        consensus_count = sum(1 for m in model_results.values() if m["label"] == pred_lbl)
+        consensus_total = len(model_results)
+
+        token_highlights = self._extract_token_highlights(ds, Xt_b3, pred_cls, top_k=12)
+        nearest_cases = self._find_nearest_cases(ds, Xt_b3, exclude_tid=exclude_tid, top_k=3)
+
+        sup_tokens = [t for t in token_highlights if t["polarity"] == "support"][:4]
+        if sup_tokens:
+            tok_desc = ", ".join(f"\"{t['token']}\" (+{t['score']:.3f})" for t in sup_tokens)
+            b1_text = (
+                f"Các cụm từ khóa trong từ điển Twitter15/16 kéo xác suất mạnh nhất về lớp {pred_lbl}: {tok_desc}."
+            )
+        else:
+            b1_text = (
+                "Câu nhập có ít từ vựng trùng khớp với bộ từ điển tiếng Anh Twitter15/16; "
+                "quyết định chủ yếu dựa trên hình thái cây lan truyền và phân bố tiên nghiệm."
+            )
+
+        n_full = int(tree["n_full"])
+        max_depth = int(tree["max_depth"])
+        ratio_60m = float(tree["graph_stats"][9]) * 100.0
+        if text_only_lbl != pred_lbl:
+            topo_delta = (
+                f"Nếu chỉ đọc văn bản (TF-IDF-Ridge), hệ thống đoán {text_only_lbl} ({text_only_conf * 100:.1f}%); "
+                f"khi kết hợp cấu trúc cây lan truyền, BiGCN-Plus-Clean đảo chiều sang {pred_lbl} ({conf * 100:.1f}%)."
+            )
+        else:
+            topo_delta = (
+                f"Cấu trúc lan truyền củng cố thêm kết quả đọc chữ: cả TF-IDF-Ridge ({text_only_conf * 100:.1f}%) "
+                f"và BiGCN-Plus-Clean ({conf * 100:.1f}%) đều hội tụ về {pred_lbl}."
+            )
+        b2_text = (
+            f"Cây lan truyền có {n_full} nút, độ sâu tối đa {max_depth} tầng, "
+            f"{ratio_60m:.1f}% phản hồi xuất hiện trong 60 phút đầu. {topo_delta}"
+        )
+
+        fw = xai["fusion_weights"]
+        branch_preds = [
+            ("Nhánh 1 (BiGCN)", int(np.argmax(xai["branch1_probs"])), fw[0]),
+            ("Nhánh 2 (Dual-SAGE)", int(np.argmax(xai["branch2_probs"])), fw[1]),
+            ("Nhánh 3 (Auto-LOO)", int(np.argmax(xai["branch3_probs"])), fw[2]),
+        ]
+        agree_branches = [f"{nm} ({w * 100:.1f}%)" for nm, p_idx, w in branch_preds if p_idx == pred_cls]
+        b3_text = (
+            f"{len(agree_branches)}/3 chuyên gia nội tại đồng thuận chọn {pred_lbl}: "
+            + (", ".join(agree_branches) if agree_branches else "tổ hợp xác suất mềm từ 3 nhánh")
+            + f" (trọng số tổng hợp: {fw[0]*100:.1f}% / {fw[1]*100:.1f}% / {fw[2]*100:.1f}%)."
+        )
+
+        evidence_bullets = [
+            {"kind": "text", "title": "Bằng chứng Ngôn từ (Tín hiệu TF-IDF)", "detail": b1_text},
+            {"kind": "graph", "title": "Bằng chứng Lan truyền (Hình thái Đồ thị)", "detail": b2_text},
+            {"kind": "xai", "title": "Đồng thuận 3 Chuyên gia (White-Box XAI)", "detail": b3_text},
+        ]
+
+        return {
+            "verdict_code": pred_lbl,
+            "verdict_stamp": meta["stamp"],
+            "verdict_vi": meta["title"],
+            "risk_level": meta["risk"],
+            "confidence": round(conf, 5),
+            "consensus_count": consensus_count,
+            "consensus_total": consensus_total,
+            "text_only_label": text_only_lbl,
+            "text_only_conf": round(text_only_conf, 5),
+            "evidence_bullets": evidence_bullets,
+            "token_highlights": token_highlights,
+            "nearest_cases": nearest_cases,
+        }
+
+    def infer_single(self, ds, text, tree, include_tokens=True, return_xt=False):
         bundle = self.bundles[ds]
         mdls = self.models[ds]
         device = torch.device("cpu")
@@ -461,7 +623,10 @@ class DemoEngine:
             "top_tokens": self._extract_top_tokens(ds, Xt_b3, pred_plus, top_k=10) if include_tokens else [],
         }
 
-        return {"models": model_results, "xai": xai}
+        res = {"models": model_results, "xai": xai}
+        if return_xt:
+            return res, Xt_b3
+        return res
 
     def get_meta(self):
         return {
@@ -489,16 +654,19 @@ class DemoEngine:
         idx = ddata["tid_to_idx"][tid]
         base_tree = ddata["trees"][idx]
         sub_tree = truncate_tree_by_delay(base_tree, max_delay) if (max_delay is not None and max_delay >= 0) else base_tree
-        res = self.infer_single(ds, ddata["docs"][idx], sub_tree, include_tokens=True)
+        text = ddata["docs"][idx]
+        res, Xt_b3 = self.infer_single(ds, text, sub_tree, include_tokens=True, return_xt=True)
+        proof = self._build_proof_dossier(ds, text, sub_tree, res["models"], res["xai"], Xt_b3, exclude_tid=tid)
         return {
             "dataset": ds,
             "tid": tid,
-            "text": ddata["docs"][idx],
+            "text": text,
             "y_true": int(ddata["y"][idx]),
             "true_label": LABELS[int(ddata["y"][idx])],
             "true_label_vi": LABEL_NAMES_VI[int(ddata["y"][idx])],
             "max_delay": int(max_delay),
             "tree_viz": _serialize_tree_for_viz(sub_tree),
+            "proof": proof,
             **res,
         }
 
@@ -556,12 +724,14 @@ class DemoEngine:
         else:
             tree = _build_template_tree(template_mode)
 
-        res = self.infer_single(ds, text, tree, include_tokens=True)
+        res, Xt_b3 = self.infer_single(ds, text, tree, include_tokens=True, return_xt=True)
+        proof = self._build_proof_dossier(ds, text, tree, res["models"], res["xai"], Xt_b3, exclude_tid=None)
         return {
             "dataset": ds,
             "text": text,
             "template_mode": template_mode,
             "tree_viz": _serialize_tree_for_viz(tree),
+            "proof": proof,
             **res,
         }
 
