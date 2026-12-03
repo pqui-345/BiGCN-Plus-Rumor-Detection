@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1420" height="380" viewBox="0 0 1420 380">
+<defs>
+  <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+    <path d="M 0 1.2 L 9.5 5 L 0 8.8 z" fill="#586574"/>
+  </marker>
+</defs>
+<rect x="0" y="0" width="1420" height="380" fill="#FFFFFF"/>
+<rect x="288" y="20" width="318" height="340" rx="4" ry="4" fill="#F5F7F9" stroke="#AAB4BF" stroke-width="1.3" stroke-dasharray="6,4"/>
+<text x="300" y="42" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="700" fill="#586574">Trích xuất cô lập (chỉ khớp trên Train fold)</text>
+<rect x="20" y="115" width="234" height="152" rx="3" ry="3" fill="#F2F5F8" stroke="#263B53" stroke-width="1.6"/>
+<line x1="20" y1="155" x2="254" y2="155" stroke="#263B53" stroke-width="0.9" stroke-opacity="0.45"/>
+<text x="32" y="140.9" font-family="Arial, Helvetica, sans-serif" font-size="16.5" font-weight="700" fill="#263B53">1. Thu nhận &amp; Đồng bộ</text>
+<text x="32" y="179.0" font-family="Arial, Helvetica, sans-serif" font-size="14.5" fill="#263445">• Twitter15 (1.490) &amp; T16 (818)</text>
+<text x="32" y="202.0" font-family="Arial, Helvetica, sans-serif" font-size="14.5" fill="#263445">• 4 nhãn: {<tspan font-family="'Cambria Math', Cambria, 'Times New Roman', serif" font-style="italic">NR, FR, TR, UR</tspan>}</text>
+<text x="32" y="225.0" font-family="Arial, Helvetica, sans-serif" font-size="14.5" fill="#263445">• Cây cha <tspan font-family="'Cambria Math', Cambria, 'Times New Roman', serif">→</tspan> con + trễ <tspan font-family="'Cambria Math', Cambria, 'Times New Roman', serif" font-style="italic">Δt</tspan> (phút)</text>
+<rect x="306" y="64" width="282" height="122" rx="3" ry="3" fill="#F2F7F6" stroke="#4D8982" stroke-width="1.6"/>
+<line x1="306" y1="102" x2="588" y2="102" stroke="#4D8982" stroke-width="0.9" stroke-opacity="0.45"/>
+<text x="318" y="88.9" font-family="Arial, Helvetica, sans-serif" font-size="16.5" font-weight="700" fill="#2E5E58">2a. Đặc trưng Văn bản</text>
+<text x="318" y="126.0" font-family="Arial, Helvetica, sans-serif" font-size="14.5" fill="#263445">• BoW (5.000 từ) cho nhánh đồ thị</text>
+<text x="318" y="149.0" font-family="Arial, Helvetica, sans-serif" font-size="14.5" fill="#263445">• Sublinear TF-IDF (40.000 chiều)</text>
+<rect x="306" y="208" width="282" height="136" rx="3" ry="3" fill="#F2F7F6" stroke="#4D8982" stroke-width="1.6"/>
+<line x1="306" y1="246" x2="588" y2="246" stroke="#4D8982" stroke-width="0.9" stroke-opacity="0.45"/>
+<text x="318" y="232.9" font-family="Arial, Helvetica, sans-serif" font-size="16.5" font-weight="700" fill="#2E5E58">2b. Đồ thị Lan truyền kép</text>
+<text x="318" y="270.0" font-family="Arial, Helvetica, sans-serif" font-size="14.5" fill="#263445">• Ma trận xuôi <tspan font-family="'Cambria Math', Cambria, 'Times New Roman', serif" font-style="italic">A</tspan><tspan font-family="'Cambria Math', Cambria, 'Times New Roman', serif" font-style="italic" baseline-shift="sub" font-size="74%">TD</tspan> &amp; ngược <tspan font-family="'Cambria Math', Cambria, 'Times New Roman', serif" font-style="italic">A</tspan><tspan font-family="'Cambria Math', Cambria, 'Times New Roman', serif" font-style="italic" baseline-shift="sub" font-size="74%">BU</tspan></text>
+<text x="318" y="293.0" font-family="Arial, Helvetica, sans-serif" font-size="14.5" fill="#263445">• 8 đặc trưng nút <tspan font-family="'Cambria Math', Cambria, 'Times New Roman', serif" font-weight="700">s</tspan><tspan font-family="'Cambria Math', Cambria, 'Times New Roman', serif" font-style="italic" baseline-shift="sub" font-size="74%">v</tspan><tspan font-family="'Cambria Math', Cambria, 'Times New Roman', serif" baseline-shift="super" font-size="74%">+</tspan> <tspan font-family="'Cambria Math', Cambria, 'Times New Roman', serif">∈ ℝ</tspan><tspan font-family="'Cambria Math', Cambria, 'Times New Roman', serif" baseline-shift="super" font-size="74%">8</tspan></text>
+<text x="318" y="316.0" font-family="Arial, Helvetica, sans-serif" font-size="14.5" fill="#263445">• Điều chuẩn <tspan font-family="Consolas, 'Courier New', monospace" font-size="93%">DropEdge</tspan> (<tspan font-family="'Cambria Math', Cambria, 'Times New Roman', serif" font-style="italic">p</tspan> = 0,2)</text>
+<rect x="642" y="115" width="244" height="152" rx="3" ry="3" fill="#F2F6FA" stroke="#52769A" stroke-width="1.6"/>
+<line x1="642" y1="155" x2="886" y2="155" stroke="#52769A" stroke-width="0.9" stroke-opacity="0.45"/>
+<text x="654" y="140.9" font-family="Arial, Helvetica, sans-serif" font-size="16.5" font-weight="700" fill="#263B53">3. Học GNN Hai chiều</text>
+<text x="654" y="179.0" font-family="Arial, Helvetica, sans-serif" font-size="14.5" fill="#263445">• 2 tầng GCN / GAT / GraphSAGE</text>
+<text x="654" y="202.0" font-family="Arial, Helvetica, sans-serif" font-size="14.5" fill="#263445">• Nối tắt nút gốc (Root Skip)</text>
+<text x="654" y="225.0" font-family="Arial, Helvetica, sans-serif" font-size="14.5" fill="#263445">• Gộp toàn cục <tspan font-family="'Cambria Math', Cambria, 'Times New Roman', serif">→ </tspan><tspan font-family="'Cambria Math', Cambria, 'Times New Roman', serif" font-weight="700">s</tspan><tspan font-family="'Cambria Math', Cambria, 'Times New Roman', serif" font-style="italic" baseline-shift="sub" font-size="74%">TD</tspan>, <tspan font-family="'Cambria Math', Cambria, 'Times New Roman', serif" font-weight="700">s</tspan><tspan font-family="'Cambria Math', Cambria, 'Times New Roman', serif" font-style="italic" baseline-shift="sub" font-size="74%">BU</tspan></text>
+<rect x="922" y="115" width="244" height="152" rx="3" ry="3" fill="#FAF7F2" stroke="#B58B50" stroke-width="1.6"/>
+<line x1="922" y1="155" x2="1166" y2="155" stroke="#B58B50" stroke-width="0.9" stroke-opacity="0.45"/>
+<text x="934" y="140.9" font-family="Arial, Helvetica, sans-serif" font-size="16.5" font-weight="700" fill="#7A5B2E">4. Hợp nhất &amp; Phân loại</text>
+<text x="934" y="179.0" font-family="Arial, Helvetica, sans-serif" font-size="14.5" fill="#263445">• Concat(<tspan font-family="'Cambria Math', Cambria, 'Times New Roman', serif" font-weight="700">s</tspan><tspan font-family="'Cambria Math', Cambria, 'Times New Roman', serif" font-style="italic" baseline-shift="sub" font-size="74%">TD</tspan>, <tspan font-family="'Cambria Math', Cambria, 'Times New Roman', serif" font-weight="700">s</tspan><tspan font-family="'Cambria Math', Cambria, 'Times New Roman', serif" font-style="italic" baseline-shift="sub" font-size="74%">BU</tspan>) / 3 nhánh</text>
+<text x="934" y="202.0" font-family="Arial, Helvetica, sans-serif" font-size="14.5" fill="#263445">• Cross-Entropy + chuẩn <tspan font-family="'Cambria Math', Cambria, 'Times New Roman', serif" font-style="italic">L</tspan><tspan baseline-shift="sub" font-size="74%">2</tspan></text>
+<text x="934" y="225.0" font-family="Arial, Helvetica, sans-serif" font-size="14.5" fill="#263445">• Adam (<tspan font-family="'Cambria Math', Cambria, 'Times New Roman', serif" font-style="italic">η</tspan> = 5×10<tspan baseline-shift="super" font-size="74%">−4</tspan>)</text>
+<rect x="1202" y="115" width="198" height="152" rx="3" ry="3" fill="#F8F4F5" stroke="#865B68" stroke-width="1.6"/>
+<line x1="1202" y1="155" x2="1400" y2="155" stroke="#865B68" stroke-width="0.9" stroke-opacity="0.45"/>
+<text x="1214" y="140.9" font-family="Arial, Helvetica, sans-serif" font-size="16.5" font-weight="700" fill="#633D48">5. Đánh giá Đa chiều</text>
+<text x="1214" y="179.0" font-family="Arial, Helvetica, sans-serif" font-size="14.5" fill="#263445">• 5 seeds × 5 folds (25 lượt)</text>
+<text x="1214" y="202.0" font-family="Arial, Helvetica, sans-serif" font-size="14.5" fill="#263445">• 8 độ đo + Wilcoxon</text>
+<text x="1214" y="225.0" font-family="Arial, Helvetica, sans-serif" font-size="14.5" fill="#263445">• <tspan font-family="'Cambria Math', Cambria, 'Times New Roman', serif" font-style="italic">Q</tspan><tspan baseline-shift="sub" font-size="74%">33</tspan>/<tspan font-family="'Cambria Math', Cambria, 'Times New Roman', serif" font-style="italic">Q</tspan><tspan baseline-shift="sub" font-size="74%">67</tspan> &amp; sớm 8 mốc <tspan font-family="'Cambria Math', Cambria, 'Times New Roman', serif" font-style="italic">Δt</tspan></text>
+<path d="M 254,191 L 272,191 L 272,125 L 306,125" fill="none" stroke="#586574" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M 254,191 L 272,191 L 272,276 L 306,276" fill="none" stroke="#586574" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M 588,125 L 620,125 L 620,174 L 642,174" fill="none" stroke="#586574" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M 588,276 L 620,276 L 620,208 L 642,208" fill="none" stroke="#586574" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M 886,191 L 922,191" fill="none" stroke="#586574" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M 1166,191 L 1202,191" fill="none" stroke="#586574" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#arrow)"/>
+</svg>
