@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>BiGCN-Plus Fact Desk — Kiểm chứng Tin đồn &amp; Hồ sơ Bằng chứng XAI</title>
+  <title>BiGCN-Plus Fact Desk — Kiểm chứng Tin đồn &amp; Đồ thị Lan truyền</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
@@ -19,13 +19,13 @@
     <div class="masthead-inner">
       <div class="masthead-top">
         <div class="edition-strip">
-          <span class="edition-tag">CT255 &middot; FORENSIC RUMOR LEDGER</span>
+          <span class="edition-tag">CT255 &middot; LIVE DEMO</span>
           <span class="edition-sep">/</span>
-          <span class="edition-note">Zero-Leakage Bidirectional Graph Neural Audit</span>
+          <span class="edition-note">BiGCN-Plus Fact Desk</span>
         </div>
         <div class="masthead-controls">
           <div class="ctrl-inline">
-            <label for="dataset-select">Kho tri thức</label>
+            <label for="dataset-select">Kho mẫu</label>
             <select id="dataset-select"></select>
           </div>
           <div class="bundle-pill" id="bundle-pill">Đang nạp mô hình...</div>
@@ -36,229 +36,206 @@
         <div class="brand-title-wrap">
           <h1>BiGCN-Plus Fact Desk</h1>
           <p class="subtitle">
-            Nhập một phát ngôn bất kỳ để thẩm định thật / giả đa lớp (<code>NR</code> &middot; <code>FR</code> &middot; <code>TR</code> &middot; <code>UR</code>)
-            và lập <strong>Hồ sơ Chứng minh Hộp trắng</strong> từ ngôn từ, hình thái lan truyền và 3 chuyên gia đồ thị.
+            Nhập một câu tin bất kỳ để phát hiện thật / giả và chứng minh trực quan bằng <strong>từ khóa ngôn từ</strong> + <strong>đồ thị lan truyền</strong>.
           </p>
         </div>
       </div>
 
       <nav class="tabs-bar" aria-label="Điều hướng chính">
-        <button class="tab-btn active" data-tab="verify">
+        <button type="button" class="tab-btn active" data-tab="verify">
           <span class="tab-num">01</span>
           <span>Kiểm chứng Bản tin</span>
         </button>
-        <button class="tab-btn" data-tab="cases">
+        <button type="button" class="tab-btn" data-tab="cases">
           <span class="tab-num">02</span>
-          <span>Kho Mẫu &amp; Phát hiện Sớm</span>
-        </button>
-        <button class="tab-btn" data-tab="benchmark">
-          <span class="tab-num">03</span>
-          <span>Đối chứng Colab (25 Lượt)</span>
+          <span>Phát hiện Sớm</span>
         </button>
       </nav>
     </div>
   </header>
 
   <main class="container">
-    <!-- TAB 1: LIVE CLAIM VERIFIER & FORENSIC PROOF DOSSIER -->
+    <!-- TAB 01: LIVE CLAIM VERIFICATION -->
     <section id="tab-verify" class="tab-panel active">
-      <div class="desk-layout">
-        <!-- LEFT COLUMN: CLAIM SUBMISSION DESK -->
-        <aside class="desk-column">
-          <section class="dossier-card">
-            <div class="card-kicker">BÀN TIẾP NHẬN BẢN TIN &middot; INPUT DESK</div>
-            <div class="card-header">
-              <h2>Phát ngôn Cần Kiểm chứng</h2>
-              <span class="lang-hint">Từ điển tiếng Anh Twitter15/16</span>
-            </div>
+      <!-- TOP COMPOSER STRIP -->
+      <section class="dossier-card composer-card">
+        <div class="composer-row">
+          <div class="composer-input-wrap">
+            <label for="verify-text" class="composer-label">Phát ngôn cần kiểm chứng <span class="lang-hint">(tiếng Anh theo từ điển Twitter15/16)</span></label>
+            <textarea
+              id="verify-text"
+              rows="2"
+              placeholder="Nhập hoặc dán một câu tiếng Anh để kiểm chứng thật / giả..."
+            ></textarea>
+          </div>
+          <button type="button" class="btn-vermilion composer-cta" id="btn-verify">
+            <span>Kiểm chứng</span>
+            <span class="btn-arrow">&rarr;</span>
+          </button>
+        </div>
 
-            <div class="form-row">
-              <label for="verify-text">Nội dung bài đăng / câu tin đồn</label>
-              <textarea
-                id="verify-text"
-                rows="4"
-                placeholder="Dán hoặc nhập một câu tiếng Anh (ví dụ: BREAKING: Unconfirmed reports say explosion hits major bridge...)"
-              ></textarea>
+        <div class="composer-controls">
+          <div class="control-cluster">
+            <span class="cluster-label">Mẫu nhanh</span>
+            <div class="preset-row">
+              <button type="button" class="chip-btn" data-preset="rumor">Tin giả (FR)</button>
+              <button type="button" class="chip-btn" data-preset="news">Tin thật (NR)</button>
+              <button type="button" class="chip-btn" data-preset="graph_flip_ur">Đồ thị bắt UR</button>
+              <button type="button" class="chip-btn chip-accent" data-preset="topology_flip">Thử đổi đồ thị</button>
             </div>
+          </div>
 
-            <div class="preset-group">
-              <span class="preset-caption">Nạp nhanh kịch bản mẫu:</span>
-              <div class="preset-row">
-                <button type="button" class="chip-btn" data-preset="rumor">Tin giả giật gân (FR)</button>
-                <button type="button" class="chip-btn" data-preset="news">Tin chính thống (NR)</button>
-                <button type="button" class="chip-btn" data-preset="unverified">Tin chưa kiểm chứng (UR)</button>
-                <button type="button" class="chip-btn chip-accent" data-preset="hard_case">Nạp 1 ca khó từ tập Test</button>
-              </div>
+          <div class="control-cluster">
+            <span class="cluster-label">Kiểu lan truyền (bấm để thử đổi ngay)</span>
+            <div class="topo-group" role="group" aria-label="Chọn kiểu lan truyền">
+              <button type="button" class="topo-pill" data-topology="flat_star">Báo chí phẳng</button>
+              <button type="button" class="topo-pill active" data-topology="deep_viral">Lan tỏa sâu</button>
+              <button type="button" class="topo-pill" data-topology="slow_sparse">Thưa &amp; chậm</button>
+              <button type="button" class="topo-pill" data-topology="root_only">Chỉ bài gốc 0p</button>
             </div>
+          </div>
+        </div>
+      </section>
 
-            <div class="rule-divider"></div>
+      <!-- CORE 2-COLUMN PROOF GRID -->
+      <div class="proof-grid mt-16">
+        <!-- LEFT CARD: VERDICT & TEXTUAL PROOF -->
+        <section class="dossier-card verdict-card">
+          <div class="card-kicker">KẾT LUẬN &amp; BẰNG CHỨNG NGÔN TỪ</div>
 
-            <div class="form-row">
-              <label for="verify-template">Kịch bản Hình thái Lan truyền (Topology)</label>
-              <select id="verify-template">
-                <option value="deep_viral">Tranh luận lan tỏa sâu (Viral &middot; 120 nút, 5 tầng)</option>
-                <option value="flat_star">Tin báo chí phẳng (Star &middot; 65 nút, 1 tầng)</option>
-                <option value="slow_sparse">Cây thưa phản hồi chậm (14 nút, trễ sâu)</option>
-                <option value="root_only">Chỉ bài gốc cô lập (0 phút, 1 nút)</option>
-                <option value="use_base">Gắn cây lan truyền từ mẫu Test đang chọn</option>
-              </select>
+          <div class="verdict-banner">
+            <div class="verdict-stamp" id="verdict-stamp">ĐANG THẨM ĐỊNH</div>
+            <div class="verdict-summary">
+              <h2 class="verdict-title" id="verdict-title">Đang nạp...</h2>
             </div>
-
-            <div class="form-row mt-12" id="verify-prune-row">
-              <div class="slider-header">
-                <label for="verify-keep-ratio">Tỷ lệ giữ nhánh cây mẫu Test</label>
-                <strong id="verify-ratio-val" class="mono-val">100%</strong>
-              </div>
-              <input type="range" id="verify-keep-ratio" min="10" max="100" value="100" step="10" />
+            <div class="verdict-score-box">
+              <span class="score-label">TIN CẬY</span>
+              <div class="score-number" id="verdict-conf">—%</div>
             </div>
+          </div>
 
-            <button type="button" class="btn-vermilion mt-16" id="btn-verify">
-              <span>Kiểm chứng &amp; Lập Hồ sơ Chứng minh</span>
-              <span class="btn-arrow">&rarr;</span>
-            </button>
-          </section>
+          <div class="spectrum-block">
+            <div class="spectrum-bar" id="verdict-spectrum"></div>
+            <div class="spectrum-legend" id="verdict-spectrum-legend"></div>
+          </div>
 
-          <section class="dossier-card mt-16">
-            <div class="card-kicker">BẢN VẼ ĐỒ THỊ LAN TRUYỀN &middot; BLUEPRINT</div>
-            <div class="card-header">
-              <h2>Cấu trúc Cây Lan truyền Đang Xét</h2>
-              <button type="button" class="btn-sm" id="btn-reset-zoom-verify">Đặt lại góc nhìn</button>
-            </div>
-            <div class="canvas-wrap blueprint-wrap">
-              <canvas id="tree-canvas-verify" width="600" height="330"></canvas>
-              <div class="tree-tooltip" id="tree-tooltip-verify"></div>
-            </div>
-            <div class="tree-legend">
-              <span><i class="dot dot-root"></i> Gốc (0p)</span>
-              <span><i class="dot dot-early"></i> &le;15p</span>
-              <span><i class="dot dot-mid"></i> 15–120p</span>
-              <span><i class="dot dot-late"></i> &gt;120p</span>
-              <span class="ml-auto mono-val" id="verify-tree-stats">—</span>
-            </div>
-          </section>
-        </aside>
-
-        <!-- RIGHT COLUMN: FORENSIC PROOF DOSSIER -->
-        <div class="dossier-column">
-          <!-- VERDICT HERO -->
-          <section class="dossier-card verdict-hero" id="verdict-hero">
-            <div class="verdict-top">
-              <div class="verdict-stamp-wrap">
-                <div class="verdict-stamp" id="verdict-stamp">ĐANG THẨM ĐỊNH</div>
-                <span class="verdict-risk" id="verdict-risk">—</span>
-              </div>
-              <div class="verdict-headline">
-                <div class="card-kicker">KẾT LUẬN PHÁP Y &middot; BIGCN-PLUS-CLEAN</div>
-                <h2 class="verdict-title" id="verdict-title">Chờ dữ liệu đầu vào...</h2>
-                <div class="verdict-metrics-row">
-                  <div class="metric-pill">
-                    <span class="m-lbl">Đồng thuận mô hình</span>
-                    <strong class="m-val" id="verdict-consensus">— / 5</strong>
-                  </div>
-                  <div class="metric-pill">
-                    <span class="m-lbl">Chỉ đọc chữ vs. Có Đồ thị</span>
-                    <strong class="m-val" id="verdict-delta">—</strong>
-                  </div>
-                </div>
-              </div>
-              <div class="verdict-score-box">
-                <span class="score-label">ĐỘ TIN CẬY</span>
-                <div class="score-number" id="verdict-conf">—%</div>
-              </div>
-            </div>
-
-            <div class="spectrum-block">
-              <div class="spectrum-bar" id="verdict-spectrum"></div>
-              <div class="spectrum-legend" id="verdict-spectrum-legend"></div>
-            </div>
-          </section>
-
-          <!-- PROOF 1: ANATOMY OF CLAIM TEXT -->
-          <section class="dossier-card">
-            <div class="card-kicker">BẰNG CHỨNG 01 &middot; GIẢI PHẪU NGÔN TỪ</div>
-            <div class="card-header">
-              <h2>Từ khóa Tác động Trực tiếp Trong Câu</h2>
-              <span class="meta-line">Xanh/Đỏ: kéo về kết luận &middot; Xám gạch chân: phản bác</span>
+          <div class="anatomy-section">
+            <div class="anatomy-head">
+              <span class="anatomy-title">Từ khóa quyết định ngay trong câu</span>
+              <span class="meta-line">Tô đậm: kéo về kết luận &middot; Gạch chấm: phản bác</span>
             </div>
             <div class="claim-anatomy-box" id="highlighted-claim">
               Đang phân tích tín hiệu từ vựng...
             </div>
-            <div class="token-bars-grid mt-12" id="verify-tokens-list"></div>
-          </section>
+          </div>
 
-          <!-- PROOF 2: FORENSIC EVIDENCE BULLETS -->
-          <section class="dossier-card">
-            <div class="card-kicker">BẰNG CHỨNG 02 &middot; LUẬN CỨ CHỨNG MINH</div>
-            <div class="card-header">
-              <h2>Lập luận Đa tầng Của Hệ thống</h2>
+          <div class="delta-strip" id="verdict-delta">
+            Chỉ đọc chữ vs. Có đồ thị: —
+          </div>
+        </section>
+
+        <!-- RIGHT CARD: PROPAGATION GRAPH PROOF -->
+        <section class="dossier-card graph-card">
+          <div class="card-kicker">BẰNG CHỨNG LAN TRUYỀN (ĐỒ THỊ)</div>
+          <div class="card-header">
+            <h2>Cấu trúc Cây Lan truyền</h2>
+            <button type="button" class="btn-sm" id="btn-reset-zoom-verify">Đặt lại góc nhìn</button>
+          </div>
+
+          <div class="canvas-wrap blueprint-wrap">
+            <canvas id="tree-canvas-verify" width="620" height="310"></canvas>
+            <div class="tree-tooltip" id="tree-tooltip-verify"></div>
+          </div>
+
+          <div class="tree-legend">
+            <span><i class="dot dot-root"></i> Gốc (0p)</span>
+            <span><i class="dot dot-early"></i> &le;15p</span>
+            <span><i class="dot dot-mid"></i> 15–120p</span>
+            <span><i class="dot dot-late"></i> &gt;120p</span>
+          </div>
+
+          <div class="topo-kpis mt-12">
+            <div class="topo-kpi-item">
+              <span class="kpi-lbl">Phản hồi</span>
+              <strong class="kpi-val" id="kpi-replies">—</strong>
             </div>
-            <ol class="proof-bullets" id="proof-bullets"></ol>
-          </section>
+            <div class="topo-kpi-item">
+              <span class="kpi-lbl">Độ sâu tầng</span>
+              <strong class="kpi-val" id="kpi-depth">—</strong>
+            </div>
+            <div class="topo-kpi-item">
+              <span class="kpi-lbl">Trong 60p đầu</span>
+              <strong class="kpi-val" id="kpi-60m">—</strong>
+            </div>
+          </div>
 
-          <!-- PROOF 3: WHITE-BOX 3-EXPERT COUNCIL -->
-          <section class="dossier-card">
-            <div class="card-kicker">BẰNG CHỨNG 03 &middot; HỘI ĐỒNG 3 CHUYÊN GIA</div>
+          <p class="graph-proof-line" id="graph-proof-line">—</p>
+        </section>
+      </div>
+
+      <!-- COLLAPSIBLE TECHNICAL DRAWER (CLOSED BY DEFAULT) -->
+      <details class="xai-drawer mt-16">
+        <summary class="xai-summary">
+          <span>Xem phân tích sâu cho Hội đồng (3 Chuyên gia BiGCN-Plus &middot; 5 Mô hình &middot; 3 Tiền lệ gần nhất)</span>
+        </summary>
+        <div class="drawer-grid">
+          <section class="dossier-card drawer-card">
+            <div class="card-kicker">HỘI ĐỒNG 3 CHUYÊN GIA</div>
             <div class="card-header">
-              <h2>Giải phẫu Hộp trắng BiGCN-Plus-Clean</h2>
-              <span class="meta-line mono-val" id="verify-auto-loo">Auto-LOO: —</span>
+              <h2>Giải phẫu Hộp trắng</h2>
             </div>
             <div class="fusion-strip" id="verify-fusion-strip"></div>
             <div id="verify-branch-bars" class="branch-bars"></div>
           </section>
 
-          <!-- PROOF 4: 5-MODEL SHOWDOWN & NEAREST PRECEDENTS -->
-          <div class="grid-sub2">
-            <section class="dossier-card">
-              <div class="card-kicker">ĐỐI CHỨNG 04A &middot; 5 MÔ HÌNH</div>
-              <div class="card-header">
-                <h2>Bảng Đối đầu Trực tiếp</h2>
-              </div>
-              <table class="data-table compact" id="verify-model-table">
-                <thead>
-                  <tr>
-                    <th>Mô hình</th>
-                    <th>Nhãn</th>
-                    <th class="right">Tin cậy</th>
-                    <th>NR / FR / TR / UR</th>
-                  </tr>
-                </thead>
-                <tbody></tbody>
-              </table>
-            </section>
+          <section class="dossier-card drawer-card">
+            <div class="card-kicker">ĐỐI CHỨNG 5 MÔ HÌNH</div>
+            <div class="card-header">
+              <h2>Bảng So sánh Trực tiếp</h2>
+            </div>
+            <table class="data-table compact" id="verify-model-table">
+              <thead>
+                <tr>
+                  <th>Mô hình</th>
+                  <th>Nhãn</th>
+                  <th class="right">Tin cậy</th>
+                  <th>NR / FR / TR / UR</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </section>
 
-            <section class="dossier-card">
-              <div class="card-kicker">ĐỐI CHỨNG 04B &middot; TIỀN LỆ GẦN NHẤT</div>
-              <div class="card-header">
-                <h2>3 Sự kiện Tương đồng Nhất</h2>
-                <span class="meta-line">Bấm để mở trong Tab 02</span>
-              </div>
-              <div class="precedents-list" id="nearest-cases-list"></div>
-            </section>
-          </div>
+          <section class="dossier-card drawer-card">
+            <div class="card-kicker">TIỀN LỆ THỰC TẾ</div>
+            <div class="card-header">
+              <h2>3 Sự kiện Tương đồng Nhất</h2>
+            </div>
+            <div class="precedents-list" id="nearest-cases-list"></div>
+          </section>
         </div>
-      </div>
+      </details>
     </section>
 
-    <!-- TAB 2: CASE ARCHIVE & EARLY DETECTION -->
+    <!-- TAB 02: EARLY DETECTION -->
     <section id="tab-cases" class="tab-panel">
       <section class="dossier-card mb-16">
         <div class="cases-toolbar">
           <div class="ctrl-group">
-            <label for="filter-select">Lọc mẫu kiểm thử (Fold 0)</label>
+            <label for="filter-select">Lọc mẫu thực tế</label>
             <select id="filter-select">
               <option value="highlight">Ca khó (BiGCN-Plus thắng đối thủ)</option>
               <option value="sparse">Cây lan truyền thưa (&le; 180 nút)</option>
-              <option value="correct">Các ca BiGCN-Plus đoán đúng</option>
               <option value="all">Tất cả mẫu Test (Fold 0)</option>
             </select>
           </div>
           <div class="ctrl-group ctrl-wide">
-            <label for="event-select">Sự kiện thực tế (<span id="event-count">0</span>)</label>
+            <label for="event-select">Sự kiện (<span id="event-count">0</span>)</label>
             <select id="event-select"></select>
           </div>
           <div class="cases-actions">
             <span class="badge-true" id="ev-true-badge">Nhãn thật: —</span>
-            <button type="button" class="btn-sm" id="btn-send-to-verify">Đưa vào Bàn Kiểm chứng &rarr;</button>
+            <button type="button" class="btn-sm" id="btn-send-to-verify">Đưa sang Kiểm chứng &rarr;</button>
           </div>
         </div>
         <div class="tweet-archive-box mt-12">
@@ -269,7 +246,7 @@
 
       <section class="dossier-card mb-16">
         <div class="early-controls">
-          <button type="button" class="btn-vermilion btn-compact" id="btn-play-early">&#9654; Tua quá trình lan truyền</button>
+          <button type="button" class="btn-vermilion btn-compact" id="btn-play-early">&#9654; Phát</button>
           <div class="slider-box">
             <label for="early-slider">Mốc thời gian quan sát sau bài gốc: <strong id="early-time-label">Toàn cảnh (Full)</strong></label>
             <input type="range" id="early-slider" min="0" max="7" value="7" step="1" />
@@ -292,7 +269,7 @@
             </div>
           </div>
           <div class="canvas-wrap blueprint-wrap">
-            <canvas id="tree-canvas-cases" width="660" height="410"></canvas>
+            <canvas id="tree-canvas-cases" width="660" height="390"></canvas>
             <div class="tree-tooltip" id="tree-tooltip-cases"></div>
           </div>
           <div class="tree-legend">
@@ -306,144 +283,11 @@
         <section class="dossier-card">
           <div class="card-kicker">QUỸ ĐẠO PHÁT HIỆN SỚM</div>
           <div class="card-header">
-            <h2>Độ tin cậy qua 8 Mốc Thời gian</h2>
+            <h2>Xác suất BiGCN-Plus vs BiGCN-Base</h2>
             <span class="meta-line" id="early-true-note">—</span>
           </div>
           <div class="canvas-wrap">
-            <canvas id="early-chart-canvas" width="640" height="245"></canvas>
-          </div>
-          <div class="table-scroll mt-12">
-            <table class="data-table compact" id="early-step-table">
-              <thead>
-                <tr>
-                  <th>Mốc</th>
-                  <th class="right">Số nút</th>
-                  <th class="right">Độ sâu</th>
-                  <th>BiGCN-Plus</th>
-                  <th>BiGCN-Base</th>
-                  <th>RAGCL</th>
-                </tr>
-              </thead>
-              <tbody></tbody>
-            </table>
-          </div>
-        </section>
-      </div>
-
-      <div class="grid-2col mt-16">
-        <section class="dossier-card">
-          <div class="card-kicker">ĐỐI CHỨNG ĐỘC LẬP TRÊN MẪU TEST</div>
-          <div class="card-header">
-            <h2>Kết quả 5 Mô hình so với Nhãn Thật</h2>
-          </div>
-          <table class="data-table" id="cases-showdown-table">
-            <thead>
-              <tr>
-                <th>Mô hình</th>
-                <th>Dự đoán</th>
-                <th class="right">Độ tin cậy</th>
-                <th>Phân bố xác suất</th>
-                <th>Đánh giá</th>
-              </tr>
-            </thead>
-            <tbody></tbody>
-          </table>
-        </section>
-
-        <section class="dossier-card">
-          <div class="card-kicker">CHỈ SỐ HÌNH THÁI HỌC ĐỒ THỊ</div>
-          <div class="card-header">
-            <h2>10 Đặc trưng Toàn Đồ thị &amp; Luận cứ</h2>
-          </div>
-          <div class="table-scroll">
-            <table class="data-table compact" id="cases-graph-stats">
-              <thead>
-                <tr><th>Đặc trưng hình thái</th><th class="right">Giá trị</th></tr>
-              </thead>
-              <tbody></tbody>
-            </table>
-          </div>
-        </section>
-      </div>
-    </section>
-
-    <!-- TAB 3: COLAB BENCHMARK EXPLORER -->
-    <section id="tab-benchmark" class="tab-panel">
-      <section class="dossier-card mb-16">
-        <div class="card-header">
-          <div>
-            <div class="card-kicker">THỰC NGHIỆM CHUẨN HÓA &middot; 5 SEEDS &times; 5 FOLDS = 25 LƯỢT</div>
-            <h2>Bảng Xếp Hạng Đa Hạt Giống</h2>
-            <span class="meta-line">Đồng bộ trực tiếp từ thư mục kết quả <code>results/tables/</code></span>
-          </div>
-          <div class="bench-filters">
-            <select id="bench-ds">
-              <option value="Twitter15">Twitter15</option>
-              <option value="Twitter16">Twitter16</option>
-            </select>
-            <select id="bench-eval">
-              <option value="primary">Chế độ chính (Primary)</option>
-              <option value="last">Cùng chế độ: last</option>
-              <option value="snapshot5">Cùng chế độ: snapshot5</option>
-            </select>
-          </div>
-        </div>
-        <div class="table-scroll">
-          <table class="data-table" id="bench-master-table">
-            <thead>
-              <tr>
-                <th>Mô hình</th>
-                <th>Eval</th>
-                <th class="right">Lượt</th>
-                <th class="right">Accuracy &plusmn; Std</th>
-                <th class="right">Macro-F1 &plusmn; Std</th>
-                <th class="right">Seed-Std</th>
-                <th class="right">Kappa</th>
-                <th class="right">AUC-ROC</th>
-                <th class="right">Giây/epoch</th>
-              </tr>
-            </thead>
-            <tbody></tbody>
-          </table>
-        </div>
-      </section>
-
-      <div class="grid-2col">
-        <section class="dossier-card">
-          <div class="card-kicker">PHÂN TẦNG ĐỘ THƯA CÂY</div>
-          <div class="card-header">
-            <h2>Độ bền theo Quy mô Cây Lan truyền (OOF)</h2>
-          </div>
-          <div class="table-scroll">
-            <table class="data-table compact" id="bench-sparsity-table">
-              <thead>
-                <tr>
-                  <th>Mô hình</th>
-                  <th>Phân tầng quy mô</th>
-                  <th class="right">Số mẫu</th>
-                  <th class="right">Accuracy</th>
-                  <th class="right">Macro-F1</th>
-                </tr>
-              </thead>
-              <tbody></tbody>
-            </table>
-          </div>
-        </section>
-
-        <section class="dossier-card">
-          <div class="card-kicker">KIỂM ĐỊNH THỐNG KÊ &amp; PHÁT HIỆN SỚM</div>
-          <div class="card-header">
-            <h2>Tổng hợp Theo Thời gian &amp; Wilcoxon</h2>
-            <select id="bench-stat-view">
-              <option value="early">Bảng Phát hiện Sớm theo mốc thời gian</option>
-              <option value="wilcoxon">Kiểm định Wilcoxon &amp; Paired t-test</option>
-            </select>
-          </div>
-          <div class="table-scroll">
-            <table class="data-table compact" id="bench-extra-table">
-              <thead></thead>
-              <tbody></tbody>
-            </table>
+            <canvas id="early-chart-canvas" width="640" height="390"></canvas>
           </div>
         </section>
       </div>
