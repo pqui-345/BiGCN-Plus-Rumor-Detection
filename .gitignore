@@ -22,8 +22,7 @@ logs/
 wandb/
 
 # Report files (kept locally, not uploaded to GitHub)
-report/*
-!report/README.md
+report/
 
 # LaTeX build artifacts
 *.aux
