@@ -7,7 +7,6 @@ venv/
 .ipynb_checkpoints/
 
 # Datasets & raw archives (download instructions in data/README.md)
-data/rumdetect2017/
 data/*.zip
 *.pkl
 *.pt
