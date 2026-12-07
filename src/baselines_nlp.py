@@ -11,6 +11,7 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 
+from .bigcn_plus import _solve_ridge_loo_eigh
 from .data_loader import build_sublinear_tfidf_features
 
 
@@ -33,6 +34,49 @@ def run_tfidf_ridge_fold(docs, y, tr_idx, te_idx, max_features=40000, ridge_lam=
     logits_te = K_te @ alpha
     prob = _softmax_np(logits_te)
     pred = logits_te.argmax(axis=1)
+    return y[te_idx], pred, prob
+
+
+def run_tfidf_ridge_autoloo_fold(
+    docs,
+    y,
+    tr_idx,
+    te_idx,
+    max_features=40000,
+    lam_grid=(0.25, 0.35, 0.45, 0.65, 1.00),
+    return_best_lam=False,
+):
+    """Dual Kernel Ridge strictly fit on tr_idx with closed-form LOO selection of lambda."""
+    X = build_sublinear_tfidf_features(docs, tr_idx, max_features=max_features)
+    X_tr = X[tr_idx]
+    X_te = X[te_idx]
+    K_tr = (X_tr @ X_tr.T).toarray().astype(np.float64)
+    K_tr = 0.5 * (K_tr + K_tr.T)
+    K_te = (X_te @ X_tr.T).toarray().astype(np.float64)
+    y_tr = y[tr_idx]
+    Y_tr = np.eye(4, dtype=np.float64)[y_tr]
+
+    eigvals, eigvecs = np.linalg.eigh(K_tr)
+    eigvals = np.maximum(eigvals, 0.0)
+
+    best_score = -1e18
+    best_lam = float(lam_grid[0])
+    best_alpha = None
+    for lam_cand in lam_grid:
+        alpha_c, loo_c = _solve_ridge_loo_eigh(eigvals, eigvecs, Y_tr, float(lam_cand))
+        loo_acc = float((loo_c.argmax(axis=1) == y_tr).mean())
+        loo_mse = float(np.mean((loo_c - Y_tr) ** 2))
+        score = loo_acc - 0.05 * loo_mse
+        if score > best_score:
+            best_score = score
+            best_lam = float(lam_cand)
+            best_alpha = alpha_c
+
+    logits_te = K_te @ best_alpha
+    prob = _softmax_np(logits_te)
+    pred = logits_te.argmax(axis=1)
+    if return_best_lam:
+        return y[te_idx], pred, prob, best_lam
     return y[te_idx], pred, prob
 
 

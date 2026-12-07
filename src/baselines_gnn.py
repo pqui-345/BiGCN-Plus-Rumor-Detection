@@ -127,13 +127,16 @@ class BiGCN(nn.Module):
         self.td_drop = 0.2
         self.bu_drop = 0.2
 
-    def forward(self, b):
+    def forward(self, b, return_logits=False):
         outs = []
         if self.td is not None:
             outs.append(self.td(b, drop_edges(b.edge_index, self.td_drop, self.training)))
         if self.bu is not None:
             outs.append(self.bu(b, drop_edges(b.edge_index.flip(0), self.bu_drop, self.training)))
-        return F.log_softmax(self.fc(torch.cat(outs, 1)), dim=1)
+        logits = self.fc(torch.cat(outs, 1))
+        if return_logits:
+            return logits
+        return F.log_softmax(logits, dim=1)
 
 
 class MLPBoW(nn.Module):
@@ -296,19 +299,20 @@ class EBGCN(nn.Module):
         self.td_drop = 0.2
         self.bu_drop = 0.2
 
-    def forward(self, b, return_reg=False):
+    def forward(self, b, return_reg=False, return_logits=False):
         h_td, p_td = self.td(b, drop_edges(b.edge_index, self.td_drop, self.training), return_edge_probs=True)
         h_bu, p_bu = self.bu(b, drop_edges(b.edge_index.flip(0), self.bu_drop, self.training), return_edge_probs=True)
-        log_prob = F.log_softmax(self.fc(torch.cat([h_td, h_bu], dim=1)), dim=1)
+        logits = self.fc(torch.cat([h_td, h_bu], dim=1))
+        out = logits if return_logits else F.log_softmax(logits, dim=1)
         if return_reg:
             # Weakly encourage edge posterior near informative propagation prior (0.7) + entropy balance
             prior = 0.7
-            reg = 0.0
+            reg = logits.new_tensor(0.0)
             for p in (p_td, p_bu):
                 if p.numel() > 0:
                     reg = reg + ((p.mean() - prior) ** 2)
-            return log_prob, 0.1 * reg
-        return log_prob
+            return out, 0.1 * reg
+        return out
 
 
 class RAGCL(nn.Module):
@@ -340,15 +344,46 @@ class RAGCL(nn.Module):
         labels = torch.arange(z1.size(0), device=z1.device)
         return 0.5 * (F.cross_entropy(sim, labels) + F.cross_entropy(sim.T, labels))
 
-    def forward(self, b, return_cl=False):
+    def forward(self, b, return_cl=False, return_logits=False):
         h = self._encode(b, aug=False)
-        log_prob = F.log_softmax(self.fc(h), dim=1)
+        logits = self.fc(h)
+        out = logits if return_logits else F.log_softmax(logits, dim=1)
         if return_cl and self.training and b.num_graphs > 1:
             z1 = self.proj(self._encode(b, aug=True))
             z2 = self.proj(self._encode(b, aug=True))
-            return log_prob, 0.2 * self._infonce(z1, z2)
+            return out, 0.2 * self._infonce(z1, z2)
         if return_cl:
-            return log_prob, log_prob.new_tensor(0.0)
+            return out, logits.new_tensor(0.0)
+        return out
+
+
+class BaselineWithAutoLOO(nn.Module):
+    """Input-matched baseline pairing a GNN backbone (8 struct feats) with Branch 3 Auto-LOO."""
+
+    def __init__(self, backbone, backbone_type="bigcn", n_cls=4):
+        super().__init__()
+        self.backbone = backbone
+        self.backbone_type = backbone_type
+        self.bu = getattr(backbone, "bu", None)
+        self.residual_scale = nn.Parameter(torch.ones(n_cls, dtype=torch.float32))
+        self.residual_bias = nn.Parameter(torch.zeros(n_cls, dtype=torch.float32))
+        self.fusion_logits = nn.Parameter(torch.zeros(2, dtype=torch.float32))
+
+    def forward(self, b, return_aux=False):
+        if self.backbone_type == "ebgcn":
+            logits_gnn, extra_loss = self.backbone(b, return_reg=True, return_logits=True)
+        elif self.backbone_type == "ragcl":
+            logits_gnn, extra_loss = self.backbone(b, return_cl=True, return_logits=True)
+        else:
+            logits_gnn = self.backbone(b, return_logits=True)
+            extra_loss = logits_gnn.new_tensor(0.0)
+
+        logits_b3 = b.tfidf_logits * self.residual_scale + self.residual_bias
+        w = F.softmax(self.fusion_logits, dim=0)
+        fused = w[0] * logits_gnn + w[1] * logits_b3
+        log_prob = F.log_softmax(fused, dim=1)
+        if return_aux:
+            return log_prob, logits_gnn, extra_loss
         return log_prob
 
 
@@ -372,6 +407,17 @@ def build_baseline_model(name, vocab, args):
         return m
     if name == "RAGCL":
         return RAGCL(vocab, hid, args.out_dim or hid, n_struct=N_STRUCT_EXT)
+    if name == "BiGCN-Base-AutoLOO":
+        m = BiGCN(vocab, hid, args.out_dim or hid, n_struct=N_STRUCT_EXT, use_root=True)
+        m.td_drop, m.bu_drop = args.td_droprate, args.bu_droprate
+        return BaselineWithAutoLOO(m, backbone_type="bigcn")
+    if name == "EBGCN-AutoLOO":
+        m = EBGCN(vocab, hid, args.out_dim or hid, n_struct=N_STRUCT_EXT)
+        m.td_drop, m.bu_drop = args.td_droprate, args.bu_droprate
+        return BaselineWithAutoLOO(m, backbone_type="ebgcn")
+    if name == "RAGCL-AutoLOO":
+        m = RAGCL(vocab, hid, args.out_dim or hid, n_struct=N_STRUCT_EXT)
+        return BaselineWithAutoLOO(m, backbone_type="ragcl")
 
     cfg = {
         "BiGCN-Base": dict(),

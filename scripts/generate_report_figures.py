@@ -4,6 +4,7 @@
   2. Multi-seed stability curves (2 subfigures: seed_stability_t15, seed_stability_t16)
   3. Per-class F1 heatmaps (2 subfigures: f1_heatmap_t15, f1_heatmap_t16)
 """
+import argparse
 import json
 import os
 import numpy as np
@@ -16,10 +17,10 @@ import matplotlib.pyplot as plt
 from matplotlib.ticker import FuncFormatter
 
 ROOT_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+RESULTS_DIR = os.path.join(ROOT_DIR, "results", "multi_seed")
 REP_FIG_DIR = os.path.abspath(os.path.join(ROOT_DIR, "..", "BaoCao_CT255_NghiepVuThongMinh", "figures"))
 RES_FIG_DIR = os.path.join(ROOT_DIR, "results", "figures")
-for d in (REP_FIG_DIR, RES_FIG_DIR):
-    os.makedirs(d, exist_ok=True)
+OUT_FIG_DIRS = [REP_FIG_DIR, RES_FIG_DIR]
 
 plt.rcParams["font.sans-serif"] = ["DejaVu Sans"]
 plt.rcParams["axes.unicode_minus"] = False
@@ -33,7 +34,8 @@ def fmt_vi(val, dec=0):
 
 
 def save_both(fig, filename):
-    for d in (REP_FIG_DIR, RES_FIG_DIR):
+    for d in OUT_FIG_DIRS:
+        os.makedirs(d, exist_ok=True)
         fig.savefig(os.path.join(d, filename), dpi=400, bbox_inches="tight", pad_inches=0.06)
     plt.close(fig)
     print(f"Saved {filename}")
@@ -44,7 +46,7 @@ def generate_eda_subfigures():
     cls_colors = ["#1E3A5F", "#7A0019", "#0F766E", "#B45309"]
 
     for ds, tag in (("Twitter15", "t15"), ("Twitter16", "t16")):
-        csv_path = os.path.join(ROOT_DIR, "results", "multi_seed", f"{ds}_BiGCN-Plus-Clean", "oof_predictions.csv")
+        csv_path = os.path.join(RESULTS_DIR, f"{ds}_BiGCN-Plus-Clean", "oof_predictions.csv")
         df = pd.read_csv(csv_path)
         gn = [df[df["y_true"] == c]["n_nodes"].to_numpy() for c in range(4)]
         gd = [df[df["y_true"] == c]["max_depth"].to_numpy() for c in range(4)]
@@ -153,7 +155,7 @@ def generate_seed_stability_subfigures():
     ):
         fig, ax = plt.subplots(figsize=(7.2, 4.6))
         for m, col, ls, mk in models_seed:
-            path = os.path.join(ROOT_DIR, "results", "multi_seed", f"{ds}_{m}", "results_multiseed.json")
+            path = os.path.join(RESULTS_DIR, f"{ds}_{m}", "results_multiseed.json")
             d = json.load(open(path, encoding="utf-8"))
             ps = d["summary"]["per_seed"]
             ys = [float(ps[str(s)]["Accuracy"]) for s in seeds]
@@ -199,32 +201,36 @@ def generate_f1_heatmap_subfigures():
         "BiGCN-Plus-Clean",
         "BiGCN-Plus-UserID",
     ]
+    models_hm_labels = [
+        "BiGCN-Plus-UserID*\n(Chẩn đoán rò rỉ)" if m == "BiGCN-Plus-UserID" else m
+        for m in models_hm
+    ]
     f1_cols = ["F1-NR", "F1-FR", "F1-TR", "F1-UR"]
 
     for ds, tag, vmin in (("Twitter15", "t15", 0.70), ("Twitter16", "t16", 0.62)):
         mat = np.zeros((len(models_hm), 4), dtype=float)
         for m_idx, m in enumerate(models_hm):
-            path = os.path.join(ROOT_DIR, "results", "multi_seed", f"{ds}_{m}", "results_multiseed.json")
+            path = os.path.join(RESULTS_DIR, f"{ds}_{m}", "results_multiseed.json")
             d = json.load(open(path, encoding="utf-8"))
             mean_d = d["summary"]["mean"]
             for k_idx, col in enumerate(f1_cols):
                 mat[m_idx, k_idx] = float(mean_d[col])
 
-        fig, ax = plt.subplots(figsize=(7.2, 5.4))
+        fig, ax = plt.subplots(figsize=(7.5, 5.5))
         im = ax.imshow(mat, cmap="YlGnBu", aspect="auto", vmin=vmin, vmax=0.925)
         ax.set_xticks(range(4))
         ax.set_xticklabels(f1_cols, fontsize=10.2, fontweight="bold")
         ax.set_yticks(range(len(models_hm)))
-        ax.set_yticklabels(models_hm, fontsize=9.8, fontweight="bold")
+        ax.set_yticklabels(models_hm_labels, fontsize=9.4, fontweight="bold")
         ax.set_xlabel("Chỉ số F1 theo nhãn lớp (4 lớp)", fontsize=10.2)
-        ax.set_ylabel("Mô hình đối sánh", fontsize=10.2)
+        ax.set_ylabel("Mô hình đối sánh (*Cảnh báo rò rỉ User-ID — loại khỏi SOTA)", fontsize=9.6)
         ax.set_title(f"{ds} — Điểm F1 theo 4 lớp (TB 25 lượt)", fontsize=11.5, fontweight="bold", pad=10)
 
         for i in range(len(models_hm)):
             for j in range(4):
                 v = mat[i, j]
                 txt_col = "white" if v > (vmin + (0.925 - vmin) * 0.58) else "#0F172A"
-                fw = "bold" if models_hm[i].startswith("BiGCN-Plus-Clean") or models_hm[i].startswith("BiGCN-Plus-UserID") else "normal"
+                fw = "bold" if models_hm[i] == "BiGCN-Plus-Clean" else "normal"
                 ax.text(j, i, fmt_vi(v, 5), ha="center", va="center", color=txt_col, fontsize=9.0, fontweight=fw)
 
         cbar = fig.colorbar(im, ax=ax, fraction=0.046, pad=0.04)
@@ -236,7 +242,7 @@ def generate_f1_heatmap_subfigures():
 
 
 def _load_model_json(ds, model):
-    path = os.path.join(ROOT_DIR, "results", "multi_seed", f"{ds}_{model}", "results_multiseed.json")
+    path = os.path.join(RESULTS_DIR, f"{ds}_{model}", "results_multiseed.json")
     with open(path, encoding="utf-8") as f:
         return json.load(f)
 
@@ -251,7 +257,7 @@ def generate_growth_progression_subfigures():
         ("BiGCN-Plus-B1Only", "B1-Only\n(+8 cấu trúc)"),
         ("BiGCN-Plus-B12", "B1+B2\n(DualSAGE)"),
         ("BiGCN-Plus-Clean", "Plus-Clean\n(+Auto-LOO)"),
-        ("BiGCN-Plus-UserID", "Plus-UserID\n(+$K_u$ tham chiếu)"),
+        ("BiGCN-Plus-UserID", "Plus-UserID*\n(Cảnh báo rò rỉ)"),
     ]
 
     for ds, tag in (("Twitter15", "t15"), ("Twitter16", "t16")):
@@ -263,17 +269,47 @@ def generate_growth_progression_subfigures():
             f1s.append(float(d["summary"]["mean"]["Macro-F1"]))
 
         x = np.arange(len(stages))
-        fig, ax = plt.subplots(figsize=(8.8, 4.8))
+        clean_idx = len(stages) - 1  # 0..6 are clean progression; index 7 is UserID leakage diagnostic
+        x_clean = x[:clean_idx]
+        accs_clean = np.array(accs[:clean_idx])
+        stds_clean = np.array(stds[:clean_idx])
+        f1s_clean = np.array(f1s[:clean_idx])
+
+        fig, ax = plt.subplots(figsize=(9.0, 4.9))
         ax.fill_between(
-            x,
-            np.array(accs) - np.array(stds),
-            np.array(accs) + np.array(stds),
+            x_clean,
+            accs_clean - stds_clean,
+            accs_clean + stds_clean,
             color="#93C5FD",
             alpha=0.28,
-            label="Vùng ±1 độ lệch chuẩn (Accuracy)",
+            label="Vùng ±1 độ lệch chuẩn (lộ trình sạch)",
         )
-        ax.plot(x, accs, color="#7A0019", marker="o", lw=2.4, ms=7.2, label="Accuracy trung bình (25 lượt)", zorder=4)
-        ax.plot(x, f1s, color="#0F766E", ls="--", marker="s", lw=1.9, ms=5.8, label="Macro-F1 trung bình (25 lượt)", zorder=3)
+        ax.plot(x_clean, accs_clean, color="#7A0019", marker="o", lw=2.4, ms=7.2, label="Accuracy trung bình (lộ trình sạch)", zorder=4)
+        ax.plot(x_clean, f1s_clean, color="#0F766E", ls="--", marker="s", lw=1.9, ms=5.8, label="Macro-F1 trung bình (lộ trình sạch)", zorder=3)
+
+        # Separate dashed diagnostic bridge to UserID leakage reference (NOT part of clean progression)
+        ax.plot(
+            [x[clean_idx - 1], x[clean_idx]],
+            [accs[clean_idx - 1], accs[clean_idx]],
+            color="#D97706",
+            ls=":",
+            lw=1.7,
+            zorder=3,
+        )
+        ax.errorbar(
+            [x[clean_idx]],
+            [accs[clean_idx]],
+            yerr=[stds[clean_idx]],
+            fmt="P",
+            color="#D97706",
+            ecolor="#D97706",
+            elinewidth=1.4,
+            capsize=4,
+            markersize=9.5,
+            markeredgecolor="#78350F",
+            label="BiGCN-Plus-UserID* (Chẩn đoán rò rỉ — loại khỏi SOTA)",
+            zorder=5,
+        )
 
         # Reference horizontal dashed line at BiGCN-Base
         base_acc = accs[3]
@@ -287,6 +323,8 @@ def generate_growth_progression_subfigures():
             delta = accs[i] - base_acc
             sign = "+" if delta >= 0 else ""
             lbl = f"{fmt_vi(accs[i], 4)}" + (f"\n({sign}{fmt_vi(delta, 4)})" if i >= 4 else "")
+            is_clean_best = i == clean_idx - 1
+            is_uid = i == clean_idx
             ax.text(
                 x[i],
                 accs[i] + dy,
@@ -294,24 +332,24 @@ def generate_growth_progression_subfigures():
                 ha="center",
                 va=va,
                 fontsize=7.9,
-                fontweight="bold" if i >= 6 else "normal",
-                color="#7A0019" if i >= 6 else "#0F172A",
-                bbox=dict(boxstyle="round,pad=0.14", fc="white", ec="#CBD5E1", lw=0.5, alpha=0.88),
+                fontweight="bold" if is_clean_best else "normal",
+                color="#7A0019" if is_clean_best else ("#B45309" if is_uid else "#0F172A"),
+                bbox=dict(boxstyle="round,pad=0.14", fc="white", ec="#F59E0B" if is_uid else "#CBD5E1", lw=0.6 if is_uid else 0.5, alpha=0.90),
             )
 
         ax.set_xticks(x)
-        ax.set_xticklabels([lbl for _, lbl in stages], fontsize=8.8)
+        ax.set_xticklabels([lbl for _, lbl in stages], fontsize=8.6)
         ymin = max(0.60, min(accs) - 0.06)
         ymax = min(0.955, max(accs) + max(stds) + 0.042)
         ax.set_ylim(ymin, ymax)
         ax.yaxis.set_major_formatter(FuncFormatter(lambda v, p: fmt_vi(v, 2)))
-        ax.set_title(f"{ds} — Tăng trưởng hiệu năng theo lộ trình tiến hóa kiến trúc", fontsize=11.8, fontweight="bold")
-        ax.set_xlabel("Các mốc kiến trúc theo trình tự phát triển (cấp 1 → cấp 3)", fontsize=10.2)
+        ax.set_title(f"{ds} — Tăng trưởng hiệu năng theo lộ trình tiến hóa kiến trúc sạch", fontsize=11.6, fontweight="bold")
+        ax.set_xlabel("Các mốc kiến trúc sạch (cấp 1 → cấp 3) và mốc cảnh báo rò rỉ User-ID*", fontsize=10.0)
         ax.set_ylabel("Độ chính xác / Macro-F1 (thang [0; 1])", fontsize=10.2)
         ax.spines["top"].set_visible(False)
         ax.spines["right"].set_visible(False)
         ax.grid(True, ls="--", alpha=0.35)
-        ax.legend(fontsize=8.3, loc="lower right", framealpha=0.94, edgecolor="#CBD5E1")
+        ax.legend(fontsize=8.0, loc="lower right", framealpha=0.94, edgecolor="#CBD5E1")
         plt.tight_layout()
         save_both(fig, f"growth_progression_{tag}.png")
 
@@ -329,6 +367,10 @@ def generate_boxplot_25runs_subfigures():
         "BiGCN-Plus-Clean",
         "BiGCN-Plus-UserID",
     ]
+    models_bp_labels = [
+        "BiGCN-Plus-UserID*\n(Cảnh báo rò rỉ)" if m == "BiGCN-Plus-UserID" else m
+        for m in models_bp
+    ]
     colors_bp = [
         "#64748B",
         "#94A3B8",
@@ -338,7 +380,7 @@ def generate_boxplot_25runs_subfigures():
         "#7C3AED",
         "#0284C7",
         "#7A0019",
-        "#B45309",
+        "#D97706",
     ]
 
     rng = np.random.default_rng(2025)
@@ -350,21 +392,23 @@ def generate_boxplot_25runs_subfigures():
             vals = [float(r["Accuracy"]) for r in d["per_run_records"] if r["eval_mode"] == pm]
             series.append(np.array(vals))
 
-        fig, ax = plt.subplots(figsize=(9.2, 5.0))
+        fig, ax = plt.subplots(figsize=(9.4, 5.1))
         bp = ax.boxplot(
             series,
             patch_artist=True,
-            tick_labels=models_bp,
+            tick_labels=models_bp_labels,
             showfliers=False,
             medianprops=dict(color="#0F172A", linewidth=2.0),
             whiskerprops=dict(color="#475569", linewidth=1.15),
             capprops=dict(color="#475569", linewidth=1.15),
         )
-        for patch, col in zip(bp["boxes"], colors_bp):
+        for idx_p, (patch, col, m_name) in enumerate(zip(bp["boxes"], colors_bp, models_bp)):
             patch.set_facecolor(col)
             patch.set_alpha(0.68)
-            patch.set_edgecolor("#1E293B")
+            patch.set_edgecolor("#78350F" if m_name == "BiGCN-Plus-UserID" else "#1E293B")
             patch.set_linewidth(1.0)
+            if m_name == "BiGCN-Plus-UserID":
+                patch.set_hatch("//")
 
         for idx, (arr, col) in enumerate(zip(series, colors_bp), 1):
             jitter = rng.uniform(-0.16, 0.16, size=len(arr))
@@ -378,17 +422,17 @@ def generate_boxplot_25runs_subfigures():
                 ha="center",
                 va="bottom",
                 fontsize=7.3,
-                fontweight="bold" if idx >= 8 else "normal",
-                color="#7A0019" if idx == 8 else "#0F172A",
+                fontweight="bold" if idx == 8 else "normal",
+                color="#7A0019" if idx == 8 else ("#B45309" if idx == 9 else "#0F172A"),
             )
 
         all_vals = np.concatenate(series)
         ax.set_ylim(float(all_vals.min()) - 0.020, min(0.985, float(all_vals.max()) + 0.036))
         ax.yaxis.set_major_formatter(FuncFormatter(lambda v, p: fmt_vi(v, 2)))
         ax.set_xticks(range(1, len(models_bp) + 1))
-        ax.set_xticklabels(models_bp, rotation=24, ha="right", fontsize=9.2)
+        ax.set_xticklabels(models_bp_labels, rotation=24, ha="right", fontsize=9.0)
         ax.set_title(f"{ds} — Phân phối Accuracy qua 25 lượt chạy độc lập (5 seeds × 5 folds)", fontsize=11.8, fontweight="bold")
-        ax.set_xlabel("Mô hình đối sánh (25 lượt = 5 hạt giống × 5 phân đoạn)", fontsize=10.2)
+        ax.set_xlabel("Mô hình đối sánh (*Cảnh báo rò rỉ User-ID — loại khỏi SOTA)", fontsize=10.0)
         ax.set_ylabel("Độ chính xác từng lượt chạy (thang [0; 1])", fontsize=10.2)
         ax.spines["top"].set_visible(False)
         ax.spines["right"].set_visible(False)
@@ -414,7 +458,7 @@ def generate_complexity_pareto_subfigures():
         ("BiGCN-Plus-B2Only", "Cấp 3"),
         ("BiGCN-Plus-B12", "Cấp 3"),
         ("BiGCN-Plus-Clean", "Đề xuất"),
-        ("BiGCN-Plus-UserID", "Tham chiếu"),
+        ("BiGCN-Plus-UserID", "Cảnh báo rò rỉ User-ID"),
         ("TF-IDF-Ridge", "NLP"),
     ]
     grp_style = {
@@ -423,7 +467,7 @@ def generate_complexity_pareto_subfigures():
         "Cấp 2": ("#2563EB", "s", 74),
         "Cấp 3": ("#0284C7", "^", 82),
         "Đề xuất": ("#7A0019", "*", 190),
-        "Tham chiếu": ("#B45309", "P", 115),
+        "Cảnh báo rò rỉ User-ID": ("#B45309", "P", 115),
     }
 
     for ds, tag in (("Twitter15", "t15"), ("Twitter16", "t16")):
@@ -436,8 +480,8 @@ def generate_complexity_pareto_subfigures():
             acc = float(d["summary"]["mean"]["Accuracy"])
             pts.append({"model": m, "group": grp, "sec": sec, "acc": acc})
 
-        # Compute clean Pareto frontier (minimize sec, maximize acc; exclude UserID reference)
-        clean_pts = sorted([p for p in pts if p["group"] != "Tham chiếu"], key=lambda p: (p["sec"], -p["acc"]))
+        # Compute clean Pareto frontier (minimize sec, maximize acc; exclude UserID leakage diagnostic)
+        clean_pts = sorted([p for p in pts if p["group"] != "Cảnh báo rò rỉ User-ID"], key=lambda p: (p["sec"], -p["acc"]))
         pareto = []
         best_y = -1.0
         for p in clean_pts:
@@ -462,7 +506,7 @@ def generate_complexity_pareto_subfigures():
             col, mk, sz = grp_style[p["group"]]
             lbl = p["group"] if p["group"] not in seen_grp else None
             seen_grp.add(p["group"])
-            ax.scatter(p["sec"], p["acc"], c=col, marker=mk, s=sz, edgecolors="#0F172A", linewidths=0.7, label=lbl, zorder=6 if p["group"] in {"Đề xuất", "Tham chiếu"} else 5)
+            ax.scatter(p["sec"], p["acc"], c=col, marker=mk, s=sz, edgecolors="#0F172A", linewidths=0.7, label=lbl, zorder=6 if p["group"] in {"Đề xuất", "Cảnh báo rò rỉ User-ID"} else 5)
 
         secs = [p["sec"] for p in pts]
         accs = [p["acc"] for p in pts]
@@ -516,16 +560,17 @@ def generate_complexity_pareto_subfigures():
         cur_map = offset_maps[ds]
         for p in pts:
             ox, oy, ha, va = cur_map[p["model"]]
+            disp_lbl = "BiGCN-Plus-UserID* (rò rỉ)" if p["group"] == "Cảnh báo rò rỉ User-ID" else p["model"]
             ax.annotate(
-                p["model"],
+                disp_lbl,
                 xy=(p["sec"], p["acc"]),
                 xytext=(ox, oy),
                 textcoords="offset points",
                 ha=ha,
                 va=va,
                 fontsize=7.8,
-                fontweight="bold" if p["group"] in {"Đề xuất", "Tham chiếu"} else "normal",
-                color="#7A0019" if p["group"] == "Đề xuất" else ("#B45309" if p["group"] == "Tham chiếu" else "#1E293B"),
+                fontweight="bold" if p["group"] == "Đề xuất" else "normal",
+                color="#7A0019" if p["group"] == "Đề xuất" else ("#B45309" if p["group"] == "Cảnh báo rò rỉ User-ID" else "#1E293B"),
                 arrowprops=dict(arrowstyle="-", color="#64748B", lw=0.75, alpha=0.75, shrinkA=0, shrinkB=2.5),
                 bbox=dict(boxstyle="round,pad=0.14", fc="white", ec="#E2E8F0", lw=0.4, alpha=0.92),
                 zorder=4,
@@ -535,10 +580,26 @@ def generate_complexity_pareto_subfigures():
         save_both(fig, f"complexity_pareto_{tag}.png")
 
 
-if __name__ == "__main__":
+def main():
+    global RESULTS_DIR, OUT_FIG_DIRS
+    parser = argparse.ArgumentParser(description="Generate 400-DPI CT255 report subfigures")
+    parser.add_argument("--results_dir", type=str, default=RESULTS_DIR)
+    parser.add_argument("--out_dir", type=str, default=None)
+    args = parser.parse_args()
+
+    RESULTS_DIR = args.results_dir
+    if args.out_dir:
+        OUT_FIG_DIRS = [args.out_dir]
+    else:
+        OUT_FIG_DIRS = [REP_FIG_DIR, RES_FIG_DIR]
+
     generate_eda_subfigures()
     generate_seed_stability_subfigures()
     generate_f1_heatmap_subfigures()
     generate_growth_progression_subfigures()
     generate_boxplot_25runs_subfigures()
     generate_complexity_pareto_subfigures()
+
+
+if __name__ == "__main__":
+    main()

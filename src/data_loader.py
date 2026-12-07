@@ -78,7 +78,7 @@ def _compute_pagerank_centrality(edges, n_nodes, damping=0.85, iters=12):
 def build_tree_from_raw(n_full, edges, delays, u_cnt=None, max_tree_nodes=0):
     """Compute topology edge_index, 8-dim node features, centrality, and 10-dim graph_stats."""
     edges = sorted({(int(a), int(b)) for a, b in edges if int(a) != int(b)})
-    delays = np.asarray(delays, dtype=np.float32)
+    delays = np.maximum(np.asarray(delays, dtype=np.float32), 0.0)
     e_full = len(edges)
 
     ei_full = np.array(edges, dtype=np.int64).T if edges else np.zeros((2, 0), dtype=np.int64)
@@ -115,8 +115,22 @@ def build_tree_from_raw(n_full, edges, delays, u_cnt=None, max_tree_nodes=0):
     struct[:, 6] = np.log1p(subtree) / max(np.log1p(n_full), 1.0)
     struct[:, 7] = np.log1p(np.maximum(delays - parent_delay, 0.0)) / 10.0
 
-    # Purely topological & temporal graph-level summary (no User IDs)
-    non_root_delays = delays[1:] if n_full > 1 else np.array([0.0], dtype=np.float32)
+    # Purely topological & temporal graph-level summary (no User IDs).
+    # Explicit edge-case imputation when |V| == 1 (root-only tree, zero replies):
+    #   - Denominators with (|V| - 1) use max(|V| - 1, 1) -> g_5 = 0.0, g_6 = 0.0.
+    #   - Non-root delay statistics (g_7: mean log-delay, g_8: 90th-percentile log-delay,
+    #     g_9: fraction of replies within 60 min) are explicitly imputed as 0.0,
+    #     preventing both NaN and the false g_9 = 1.0 artifact from dummy [0.0] delays.
+    if n_full > 1:
+        non_root_delays = delays[1:]
+        g7_mean_log_delay = float(np.log1p(non_root_delays).mean()) / 10.0
+        g8_p90_log_delay = float(np.log1p(np.percentile(non_root_delays, 90))) / 10.0
+        g9_burst60_ratio = float((non_root_delays <= 60.0).sum()) / float(len(non_root_delays))
+    else:
+        g7_mean_log_delay = 0.0
+        g8_p90_log_delay = 0.0
+        g9_burst60_ratio = 0.0
+
     graph_stats = np.array(
         [
             np.log1p(n_full) / 8.0,
@@ -126,9 +140,9 @@ def build_tree_from_raw(n_full, edges, delays, u_cnt=None, max_tree_nodes=0):
             float((children == 0).sum()) / max(n_full, 1),
             float((depth == 1).sum()) / max(n_full - 1, 1),
             float(children[0]) / max(n_full - 1, 1),
-            float(np.log1p(non_root_delays).mean()) / 10.0,
-            float(np.log1p(np.percentile(non_root_delays, 90))) / 10.0,
-            float((non_root_delays <= 60.0).sum()) / max(len(non_root_delays), 1),
+            g7_mean_log_delay,
+            g8_p90_log_delay,
+            g9_burst60_ratio,
         ],
         dtype=np.float32,
     )
@@ -166,7 +180,12 @@ def build_tree_from_raw(n_full, edges, delays, u_cnt=None, max_tree_nodes=0):
 
 
 def truncate_tree_by_delay(tree, max_delay_minutes):
-    """Return structurally recomputed subtree reachable from root within max_delay_minutes."""
+    """Return causally truncated subtree reachable from root within max_delay_minutes.
+
+    All node features (s_v+) and 10 graph-level statistics (g_G) are recomputed strictly
+    from the observed prefix G'_{Delta t} using |V_{Delta t}| (never the future full-tree
+    |V_full|), with explicit 0.0 edge-case imputation on (g_5..g_9) when |V_{Delta t}| == 1.
+    """
     if max_delay_minutes is None or max_delay_minutes < 0:
         return tree
     raw_edges = tree["raw_edges"]
@@ -323,6 +342,233 @@ def get_kfold_splits(y, n_folds=5, seed=42):
             tr = all_idx[tr_mask]
             splits.append((tr, te))
         return splits
+
+
+def split_train_val_indices(y, tr_idx, val_ratio=0.125, seed=42, groups=None):
+    """
+    Split outer training indices `tr_idx` (80% of full dataset) into strict disjoint
+    `tr_sub` (70% of full dataset when val_ratio=0.125) and `val_idx` (10% of full dataset).
+    When `groups` is provided, entire event groups stay together in either `tr_sub` or `val_idx`.
+    """
+    tr_arr = np.asarray(tr_idx, dtype=np.int64)
+    if val_ratio is None or val_ratio <= 0.0:
+        return tr_arr, np.array([], dtype=np.int64)
+
+    y_tr = y[tr_arr]
+    if groups is not None:
+        rng = np.random.RandomState(seed)
+        g_tr = np.asarray(groups, dtype=np.int64)[tr_arr]
+        n_cls = int(max(y.max(), 3) + 1)
+        g_members = defaultdict(list)
+        for pos, g_id in enumerate(g_tr):
+            g_members[int(g_id)].append(pos)
+
+        # Sort groups largest-first with seeded random tie-break for balanced group assignment
+        g_items = []
+        for g_id, pos_list in g_members.items():
+            cnt = np.bincount(y_tr[pos_list], minlength=n_cls).astype(np.float64)
+            g_items.append((len(pos_list), float(rng.random()), g_id, pos_list, cnt))
+        g_items.sort(key=lambda x: (-x[0], x[1]))
+
+        val_target = np.bincount(y_tr, minlength=n_cls).astype(np.float64) * float(val_ratio)
+        val_counts = np.zeros(n_cls, dtype=np.float64)
+        val_pos, sub_pos = [], []
+        n_groups_left = len(g_items)
+        for _, _, _, pos_list, cnt in g_items:
+            n_groups_left -= 1
+            if not sub_pos and n_groups_left == 0:
+                sub_pos.extend(pos_list)
+                continue
+            err_keep = float(np.sum((val_counts - val_target) ** 2))
+            err_add = float(np.sum((val_counts + cnt - val_target) ** 2))
+            if err_add < err_keep or (not val_pos and len(pos_list) < len(tr_arr)):
+                val_pos.extend(pos_list)
+                val_counts += cnt
+            else:
+                sub_pos.extend(pos_list)
+
+        tr_sub = tr_arr[sorted(sub_pos)]
+        val_idx = tr_arr[sorted(val_pos)]
+        assert set(tr_sub.tolist()).isdisjoint(set(val_idx.tolist())), "Train-sub and Val indices overlap!"
+        assert set(np.asarray(groups)[tr_sub].tolist()).isdisjoint(set(np.asarray(groups)[val_idx].tolist())), (
+            "Event groups leak between Train-sub and Val!"
+        )
+        return tr_sub, val_idx
+
+    try:
+        from sklearn.model_selection import StratifiedShuffleSplit
+
+        sss = StratifiedShuffleSplit(n_splits=1, test_size=float(val_ratio), random_state=seed)
+        sub_pos, val_pos = next(sss.split(np.zeros(len(tr_arr)), y_tr))
+        tr_sub = tr_arr[sub_pos]
+        val_idx = tr_arr[val_pos]
+    except (ImportError, ValueError):
+        rng = np.random.RandomState(seed)
+        sub_list, val_list = [], []
+        for cls in np.unique(y_tr):
+            cls_pos = np.where(y_tr == cls)[0].copy()
+            rng.shuffle(cls_pos)
+            n_val = max(1, int(round(len(cls_pos) * float(val_ratio))))
+            if n_val >= len(cls_pos) and len(cls_pos) > 1:
+                n_val = len(cls_pos) - 1
+            val_list.extend(tr_arr[cls_pos[:n_val]].tolist())
+            sub_list.extend(tr_arr[cls_pos[n_val:]].tolist())
+        tr_sub = np.array(sorted(sub_list), dtype=np.int64)
+        val_idx = np.array(sorted(val_list), dtype=np.int64)
+
+    assert set(tr_sub.tolist()).isdisjoint(set(val_idx.tolist())), "Train-sub and Val indices overlap!"
+    return tr_sub, val_idx
+
+
+_EVENT_STOPWORDS = frozenset(
+    {
+        "the", "a", "an", "to", "of", "in", "for", "on", "at", "is", "are", "was", "were",
+        "be", "and", "or", "by", "with", "from", "that", "this", "it", "as", "rt", "http",
+        "https", "t", "co", "url", "amp", "s", "i", "you", "he", "she", "they", "we", "not",
+        "no", "has", "have", "had", "will", "would", "can", "about", "after", "out", "up",
+        "over", "new", "just", "now", "more", "all", "my", "your", "his", "her", "their",
+        "our", "been", "into", "who", "what", "when", "where", "why", "how", "but", "if",
+        "so", "do", "did", "does", "via",
+    }
+)
+_EVENT_WORD_PAT = re.compile(r"(?u)[#@]?\b[a-z0-9_]{3,}\b")
+
+
+def cluster_events_by_text(docs, sim_threshold=0.35):
+    """
+    Group source tweets discussing the same real-world event/topic via cosine similarity
+    over content-word TF-IDF connected components (pure NumPy/SciPy, zero external deps).
+    """
+    from scipy.sparse.csgraph import connected_components
+
+    n = len(docs)
+    toks, df = [], Counter()
+    for d in docs:
+        words = [t for t in _EVENT_WORD_PAT.findall(d.lower()) if t not in _EVENT_STOPWORDS]
+        c = Counter(words)
+        toks.append(c)
+        for w in c:
+            df[w] += 1
+
+    max_df = max(2, int(0.25 * n))
+    vocab = [w for w, c in df.items() if 2 <= c <= max_df]
+    if not vocab:
+        return np.arange(n, dtype=np.int64)
+
+    v2i = {w: idx for idx, w in enumerate(vocab)}
+    idf = np.array([np.log((1.0 + n) / (1.0 + df[w])) + 1.0 for w in vocab], dtype=np.float32)
+    rows, cols, vals = [], [], []
+    for i, c in enumerate(toks):
+        for w, cnt in c.items():
+            j = v2i.get(w)
+            if j is not None:
+                rows.append(i)
+                cols.append(j)
+                vals.append((1.0 + np.log(cnt)) * idf[j])
+
+    X = sparse.csr_matrix((vals, (rows, cols)), shape=(n, len(vocab)), dtype=np.float32)
+    norms = np.sqrt(np.array(X.power(2).sum(axis=1)).ravel())
+    X = sparse.diags(1.0 / np.maximum(norms, 1e-8)) @ X
+    sim = (X @ X.T).toarray()
+    np.fill_diagonal(sim, 0.0)
+    adj = sparse.csr_matrix(sim >= float(sim_threshold))
+    _, comp_labels = connected_components(adj, directed=False)
+    return np.asarray(comp_labels, dtype=np.int64)
+
+
+def get_event_disjoint_kfold_splits(y, docs, n_folds=5, seed=42, sim_threshold=0.35):
+    """
+    Stratified Group K-Fold over text-clustered event groups so tweets from the same
+    topic/event never appear in both Train and Test folds.
+    """
+    groups = cluster_events_by_text(docs, sim_threshold=sim_threshold)
+    n_cls = int(max(y.max(), 3) + 1)
+    rng = np.random.RandomState(seed)
+
+    g_members = defaultdict(list)
+    for idx, g_id in enumerate(groups):
+        g_members[int(g_id)].append(idx)
+
+    g_items = []
+    for g_id, idx_list in g_members.items():
+        cnt = np.bincount(y[idx_list], minlength=n_cls).astype(np.float64)
+        g_items.append((len(idx_list), float(rng.random()), g_id, idx_list, cnt))
+    g_items.sort(key=lambda x: (-x[0], x[1]))
+
+    target_per_fold = np.bincount(y, minlength=n_cls).astype(np.float64) / float(n_folds)
+    target_total = len(y) / float(n_folds)
+    fold_counts = np.zeros((n_folds, n_cls), dtype=np.float64)
+    fold_totals = np.zeros(n_folds, dtype=np.float64)
+    fold_bins = [[] for _ in range(n_folds)]
+
+    for sz, _, _, idx_list, cnt in g_items:
+        best_k = 0
+        best_score = float("inf")
+        for k in range(n_folds):
+            # Minimize CHANGE in total squared class-count imbalance (delta, not absolute level)
+            before = np.sum((fold_counts[k] - target_per_fold) ** 2)
+            after = np.sum((fold_counts[k] + cnt - target_per_fold) ** 2)
+            delta = float(after - before)
+            size_pen = 0.05 * float(fold_totals[k] / max(target_total, 1.0))
+            score = delta + size_pen
+            if score < best_score:
+                best_score = score
+                best_k = k
+        fold_bins[best_k].extend(idx_list)
+        fold_counts[best_k] += cnt
+        fold_totals[best_k] += sz
+
+    all_idx = np.arange(len(y), dtype=np.int64)
+    splits = []
+    for k in range(n_folds):
+        te = np.array(sorted(fold_bins[k]), dtype=np.int64)
+        tr_mask = np.ones(len(y), dtype=bool)
+        tr_mask[te] = False
+        tr = all_idx[tr_mask]
+        assert set(groups[tr].tolist()).isdisjoint(set(groups[te].tolist())), f"Event leak in fold {k}!"
+        assert set(tr.tolist()).isdisjoint(set(te.tolist()))
+        splits.append((tr, te))
+    return splits, groups
+
+
+def get_temporal_split(ids, y, val_ratio=0.125, test_ratio=0.20):
+    """
+    Per-class chronological Train/Val/Test split ordered by Twitter Snowflake tweet ID
+    (earliest tweets in Train, middle in Val, most recent 20% in Test) so every class
+    is preserved while strictly preventing future-to-past leakage.
+    """
+    tids_int = np.array([int(t) for t in ids], dtype=np.int64)
+    tr_sub_list, val_list, te_list = [], [], []
+    for cls in np.unique(y):
+        cls_idx = np.where(y == cls)[0]
+        cls_sorted = cls_idx[np.argsort(tids_int[cls_idx], kind="stable")]
+        n_c = len(cls_sorted)
+        n_te = max(1, int(round(n_c * float(test_ratio))))
+        n_outer_tr = n_c - n_te
+        outer_tr = cls_sorted[:n_outer_tr]
+        te_c = cls_sorted[n_outer_tr:]
+        if val_ratio is not None and val_ratio > 0.0 and n_outer_tr >= 2:
+            n_val = max(1, int(round(n_outer_tr * float(val_ratio))))
+            if n_val >= n_outer_tr:
+                n_val = n_outer_tr - 1
+            tr_c = outer_tr[: n_outer_tr - n_val]
+            val_c = outer_tr[n_outer_tr - n_val :]
+            assert tids_int[tr_c].max() <= tids_int[val_c].min() <= tids_int[val_c].max() <= tids_int[te_c].min()
+        else:
+            tr_c = outer_tr
+            val_c = np.array([], dtype=np.int64)
+            assert tids_int[tr_c].max() <= tids_int[te_c].min()
+        tr_sub_list.extend(tr_c.tolist())
+        val_list.extend(val_c.tolist())
+        te_list.extend(te_c.tolist())
+
+    tr_sub = np.array(sorted(tr_sub_list), dtype=np.int64)
+    val_idx = np.array(sorted(val_list), dtype=np.int64)
+    te_idx = np.array(sorted(te_list), dtype=np.int64)
+    assert set(tr_sub.tolist()).isdisjoint(set(te_idx.tolist()))
+    assert set(tr_sub.tolist()).isdisjoint(set(val_idx.tolist()))
+    assert set(val_idx.tolist()).isdisjoint(set(te_idx.tolist()))
+    return tr_sub, val_idx, te_idx
 
 
 def fit_transform_bow_count(docs, tr_idx, max_features=5000, return_vectorizer=False):

@@ -25,10 +25,11 @@ ROOT_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if ROOT_DIR not in sys.path:
     sys.path.insert(0, ROOT_DIR)
 
-from src.metrics import compute_metrics, paired_significance_test
+from src.metrics import compute_metrics, paired_significance_test, repeated_cv_significance_test
 
 MODEL_ORDER = [
     "TF-IDF-Ridge",
+    "TF-IDF-Ridge-AutoLOO",
     "TF-IDF-LR",
     "TF-IDF-SVC",
     "Text-PLM",
@@ -44,13 +45,21 @@ MODEL_ORDER = [
     "BiGCN-Base+",
     "EBGCN",
     "RAGCL",
+    "BiGCN-Base-AutoLOO",
+    "EBGCN-AutoLOO",
+    "RAGCL-AutoLOO",
     "BiGCN-Plus-B1Only",
     "BiGCN-Plus-B2Only",
     "BiGCN-Plus-B12",
+    "BiGCN-Plus-Clean-NoGraph",
     "BiGCN-Plus-Clean",
     "BiGCN-Plus-PLM",
     "BiGCN-Plus-UserID",
 ]
+
+# Models using raw User-ID overlap across random folds: strictly diagnostic / ablation warning only,
+# MUST be excluded from all clean benchmark & external SOTA rankings.
+DIAGNOSTIC_LEAKAGE_MODELS = {"BiGCN-Plus-UserID"}
 
 DEADLINE_LABELS_VI = {
     0: "0p (Bài gốc)",
@@ -82,7 +91,6 @@ KEY_COMPARE_ORDER = [
     "EBGCN",
     "RAGCL",
     "BiGCN-Plus-Clean",
-    "BiGCN-Plus-UserID",
 ]
 
 # Verified external literature numbers extracted directly from surveyed PDFs
@@ -153,6 +161,7 @@ def build_summary_tables(items, tables_dir):
                 "MCC": s["mean"]["MCC"],
                 "AUC_ROC": s["mean"]["AUC-ROC"],
                 "Sec_Per_Ep": d.get("sec_per_epoch_mean", 0.0),
+                "Role": "Diagnostic (User-ID Leakage)" if model in DIAGNOSTIC_LEAKAGE_MODELS else "Clean",
             }
         )
 
@@ -191,12 +200,17 @@ def build_summary_tables(items, tables_dir):
     md_lines = [
         "# Master Multi-Seed Summary Table",
         "",
-        "| Dataset | Model | Eval | Runs | Device | Accuracy (Mean ± Std) | Macro-F1 (Mean ± Std) | Seed-Std (Acc) | Kappa | MCC | AUC-ROC |",
-        "| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |",
+        "| Dataset | Model | Role | Eval | Runs | Device | Accuracy (Mean ± Std) | Macro-F1 (Mean ± Std) | Seed-Std (Acc) | Kappa | MCC | AUC-ROC |",
+        "| :--- | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |",
     ]
     for _, r in df.iterrows():
+        role_md = (
+            "Diagnostic (User-ID Leakage — Excluded from SOTA)"
+            if r["Model"] in DIAGNOSTIC_LEAKAGE_MODELS
+            else "Clean"
+        )
         md_lines.append(
-            f"| {r['Dataset']} | `{r['Model']}` | {r['EvalMode']} | {int(r['Runs'])} | {r['Device']} | "
+            f"| {r['Dataset']} | `{r['Model']}` | {role_md} | {r['EvalMode']} | {int(r['Runs'])} | {r['Device']} | "
             f"{r['Acc_Mean']:.5f} ± {r['Acc_Std']:.5f} | {r['F1_Mean']:.5f} ± {r['F1_Std']:.5f} | "
             f"{r['Acc_SeedStd']:.5f} | {r['Kappa']:.5f} | {r['MCC']:.5f} | {r['AUC_ROC']:.5f} |"
         )
@@ -243,20 +257,30 @@ def build_statistical_tests(items, tables_dir):
                 acc_b = [mmap[ref][k]["Accuracy"] for k in common_keys]
                 f1_a = [recs[k]["Macro-F1"] for k in common_keys]
                 f1_b = [mmap[ref][k]["Macro-F1"] for k in common_keys]
-                sig_acc = paired_significance_test(acc_a, acc_b)
-                sig_f1 = paired_significance_test(f1_a, f1_b)
+                sig_acc = repeated_cv_significance_test(common_keys, acc_a, acc_b)
+                sig_f1 = repeated_cv_significance_test(common_keys, f1_a, f1_b)
                 test_rows.append(
                     {
                         "Dataset": ds,
                         "Model_A": m,
                         "Ref_B": ref,
                         "Paired_Runs": sig_acc["n"],
+                        "N_Seeds": sig_acc["n_seeds"],
                         "Acc_Diff_A_minus_B": sig_acc["mean_diff"],
-                        "Acc_t_pval": sig_acc["t_pvalue"],
-                        "Acc_Wilcoxon_pval": sig_acc["wilcoxon_pvalue"],
+                        "Acc_NB_t_stat": sig_acc["nb_t_stat"],
+                        "Acc_NB_pval": sig_acc["nb_pvalue"],
+                        "Acc_Seed_t_pval": sig_acc["seed_t_pvalue"],
+                        "Acc_Seed_Wilcoxon_pval": sig_acc["seed_wilcoxon_pvalue"],
+                        "Acc_Seed_Wins": f"{sig_acc['seed_wins']}/{sig_acc['n_seeds']}",
                         "F1_Diff_A_minus_B": sig_f1["mean_diff"],
-                        "F1_t_pval": sig_f1["t_pvalue"],
-                        "F1_Wilcoxon_pval": sig_f1["wilcoxon_pvalue"],
+                        "F1_NB_t_stat": sig_f1["nb_t_stat"],
+                        "F1_NB_pval": sig_f1["nb_pvalue"],
+                        "F1_Seed_t_pval": sig_f1["seed_t_pvalue"],
+                        "F1_Seed_Wilcoxon_pval": sig_f1["seed_wilcoxon_pvalue"],
+                        "Acc_Naive_t_pval": sig_acc["naive_t_pvalue"],
+                        "Acc_Naive_Wilcoxon_pval": sig_acc["naive_wilcoxon_pvalue"],
+                        "F1_Naive_t_pval": sig_f1["naive_t_pvalue"],
+                        "F1_Naive_Wilcoxon_pval": sig_f1["naive_wilcoxon_pvalue"],
                     }
                 )
 
@@ -264,17 +288,21 @@ def build_statistical_tests(items, tables_dir):
     df_t.to_csv(os.path.join(tables_dir, "statistical_tests.csv"), index=False)
 
     md_lines = [
-        "# Paired Statistical Significance Tests (Paired t-test & Wilcoxon Signed-Rank)",
+        "# Statistical Significance Tests for Repeated 5-Fold CV (Nadeau–Bengio Corrected t-test & Seed-Level N=5)",
         "",
-        "| Dataset | Model A | Reference B | N Pairs | ΔAcc (A-B) | Paired-t p (Acc) | Wilcoxon p (Acc) | ΔF1 (A-B) | Wilcoxon p (F1) |",
-        "| :--- | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: |",
+        "> **Ghi chú phương pháp luận:** Trong giao thức `5 seeds × 5 folds` (`N=25`), các fold trong cùng một lần chia chồng chéo `75%` tập huấn luyện và cùng lặp lại trên một tập dữ liệu, do đó kiểm định ghép cặp ngây thơ ở `N=25` làm giảm giả tạo sai số chuẩn. Bảng chính thức dùng hai kiểm định chuẩn cho Repeated K-Fold CV: **(1) Nadeau–Bengio Corrected Resampled t-test** (`ρ = 1/(K−1) = 0,25` cho 5-Fold CV, `df = 24`) và **(2) Seed-level Paired t-test & Wilcoxon trên trung bình từng hạt giống độc lập** (`N = 5` seeds; lưu ý với `N = 5`, mức p tối thiểu lý thuyết của Wilcoxon hai phía là `2 / 2^5 = 0,0625`). Giá trị `Naive-t / Naive-W (N=25)` chỉ giữ trong CSV để đối chiếu.",
+        "",
+        "| Dataset | Model A | Reference B | Runs / Seeds | ΔAcc (A-B) | NB-t p (Acc) | Seed-t p (Acc, N=5) | Seed-W p (Acc) | Seed Wins | ΔF1 (A-B) | NB-t p (F1) | Seed-t p (F1) |",
+        "| :--- | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |",
     ]
     for _, r in df_t.iterrows():
-        sig_tag = "*" if r["Acc_Wilcoxon_pval"] < 0.05 else ""
+        sig_nb = "*" if r["Acc_NB_pval"] < 0.05 else ""
+        sig_seed = "*" if r["Acc_Seed_t_pval"] < 0.05 else ""
         md_lines.append(
-            f"| {r['Dataset']} | `{r['Model_A']}` | `{r['Ref_B']}` | {int(r['Paired_Runs'])} | "
-            f"{r['Acc_Diff_A_minus_B']:+.5f} | {r['Acc_t_pval']:.4g} | {r['Acc_Wilcoxon_pval']:.4g}{sig_tag} | "
-            f"{r['F1_Diff_A_minus_B']:+.5f} | {r['F1_Wilcoxon_pval']:.4g} |"
+            f"| {r['Dataset']} | `{r['Model_A']}` | `{r['Ref_B']}` | {int(r['Paired_Runs'])}/{int(r['N_Seeds'])} | "
+            f"{r['Acc_Diff_A_minus_B']:+.5f} | {r['Acc_NB_pval']:.4g}{sig_nb} | {r['Acc_Seed_t_pval']:.4g}{sig_seed} | "
+            f"{r['Acc_Seed_Wilcoxon_pval']:.4g} | {r['Acc_Seed_Wins']} | "
+            f"{r['F1_Diff_A_minus_B']:+.5f} | {r['F1_NB_pval']:.4g} | {r['F1_Seed_t_pval']:.4g} |"
         )
     with open(os.path.join(tables_dir, "statistical_tests.md"), "w", encoding="utf-8") as f:
         f.write("\n".join(md_lines) + "\n")
@@ -449,22 +477,34 @@ def build_early_detection_summary(items, results_dir, tables_dir, fig_dir):
                 accs = [r["Accuracy"] for r in recs.values()]
                 f1s = [r["Macro-F1"] for r in recs.values()]
 
-                p_vs_bigcn = float("nan")
-                p_vs_ragcl = float("nan")
+                nb_p_vs_bigcn = float("nan")
+                seed_p_vs_bigcn = float("nan")
+                naive_w_vs_bigcn = float("nan")
+                nb_p_vs_ragcl = float("nan")
+                seed_p_vs_ragcl = float("nan")
+                naive_w_vs_ragcl = float("nan")
                 if "BiGCN-Base" in mmap and dt in mmap["BiGCN-Base"] and m != "BiGCN-Base":
                     ck = sorted(set(recs.keys()) & set(mmap["BiGCN-Base"][dt].keys()))
                     if len(ck) >= 2:
-                        p_vs_bigcn = paired_significance_test(
+                        sig_b = repeated_cv_significance_test(
+                            ck,
                             [recs[k]["Accuracy"] for k in ck],
                             [mmap["BiGCN-Base"][dt][k]["Accuracy"] for k in ck],
-                        )["wilcoxon_pvalue"]
+                        )
+                        nb_p_vs_bigcn = sig_b["nb_pvalue"]
+                        seed_p_vs_bigcn = sig_b["seed_t_pvalue"]
+                        naive_w_vs_bigcn = sig_b["naive_wilcoxon_pvalue"]
                 if "RAGCL" in mmap and dt in mmap["RAGCL"] and m != "RAGCL":
                     ck = sorted(set(recs.keys()) & set(mmap["RAGCL"][dt].keys()))
                     if len(ck) >= 2:
-                        p_vs_ragcl = paired_significance_test(
+                        sig_r = repeated_cv_significance_test(
+                            ck,
                             [recs[k]["Accuracy"] for k in ck],
                             [mmap["RAGCL"][dt][k]["Accuracy"] for k in ck],
-                        )["wilcoxon_pvalue"]
+                        )
+                        nb_p_vs_ragcl = sig_r["nb_pvalue"]
+                        seed_p_vs_ragcl = sig_r["seed_t_pvalue"]
+                        naive_w_vs_ragcl = sig_r["naive_wilcoxon_pvalue"]
 
                 summary_rows.append(
                     {
@@ -477,8 +517,12 @@ def build_early_detection_summary(items, results_dir, tables_dir, fig_dir):
                         "Acc_Std": float(np.std(accs)),
                         "F1_Mean": float(np.mean(f1s)),
                         "F1_Std": float(np.std(f1s)),
-                        "Wilcoxon_vs_BiGCNBase": p_vs_bigcn,
-                        "Wilcoxon_vs_RAGCL": p_vs_ragcl,
+                        "NB_p_vs_BiGCNBase": nb_p_vs_bigcn,
+                        "Seed_t_p_vs_BiGCNBase": seed_p_vs_bigcn,
+                        "NB_p_vs_RAGCL": nb_p_vs_ragcl,
+                        "Seed_t_p_vs_RAGCL": seed_p_vs_ragcl,
+                        "Naive_Wilcoxon_vs_BiGCNBase": naive_w_vs_bigcn,
+                        "Naive_Wilcoxon_vs_RAGCL": naive_w_vs_ragcl,
                     }
                 )
 
@@ -488,15 +532,18 @@ def build_early_detection_summary(items, results_dir, tables_dir, fig_dir):
     md_lines = [
         "# Tổng hợp Đường cong Phát hiện Sớm (Early Rumor Detection)",
         "",
-        "| Dataset | Mốc thời gian | Mô hình | Lượt chạy | Accuracy (Mean ± Std) | Macro-F1 (Mean ± Std) | p vs BiGCN-Base | p vs RAGCL |",
-        "| :--- | :--- | :--- | :---: | :---: | :---: | :---: | :---: |",
+        "| Dataset | Mốc thời gian | Mô hình | Lượt chạy | Accuracy (Mean ± Std) | Macro-F1 (Mean ± Std) | NB-t p vs BiGCN-Base | Seed-t (N=5) vs BiGCN-Base | NB-t p vs RAGCL | Seed-t (N=5) vs RAGCL |",
+        "| :--- | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |",
     ]
     for _, r in df_ed.iterrows():
-        pb = f"{r['Wilcoxon_vs_BiGCNBase']:.4g}" if pd.notna(r["Wilcoxon_vs_BiGCNBase"]) else "—"
-        pr = f"{r['Wilcoxon_vs_RAGCL']:.4g}" if pd.notna(r["Wilcoxon_vs_RAGCL"]) else "—"
+        pb_nb = f"{r['NB_p_vs_BiGCNBase']:.4g}" if pd.notna(r["NB_p_vs_BiGCNBase"]) else "—"
+        pb_sd = f"{r['Seed_t_p_vs_BiGCNBase']:.4g}" if pd.notna(r["Seed_t_p_vs_BiGCNBase"]) else "—"
+        pr_nb = f"{r['NB_p_vs_RAGCL']:.4g}" if pd.notna(r["NB_p_vs_RAGCL"]) else "—"
+        pr_sd = f"{r['Seed_t_p_vs_RAGCL']:.4g}" if pd.notna(r["Seed_t_p_vs_RAGCL"]) else "—"
         md_lines.append(
             f"| {r['Dataset']} | {r['Deadline_Label']} | `{r['Model']}` | {int(r['Runs'])} | "
-            f"{r['Acc_Mean']:.5f} ± {r['Acc_Std']:.5f} | {r['F1_Mean']:.5f} ± {r['F1_Std']:.5f} | {pb} | {pr} |"
+            f"{r['Acc_Mean']:.5f} ± {r['Acc_Std']:.5f} | {r['F1_Mean']:.5f} ± {r['F1_Std']:.5f} | "
+            f"{pb_nb} | {pb_sd} | {pr_nb} | {pr_sd} |"
         )
     with open(os.path.join(tables_dir, "early_detection_summary.md"), "w", encoding="utf-8") as f:
         f.write("\n".join(md_lines) + "\n")
@@ -552,6 +599,56 @@ def build_early_detection_summary(items, results_dir, tables_dir, fig_dir):
         plt.close(fig)
 
 
+def build_user_id_leakage_diagnostic(df_local, tables_dir):
+    """Quantify Group-Leakage inflation from User-ID overlap (diagnostic warning only)."""
+    diag_rows = []
+    if not df_local.empty:
+        for ds in sorted(df_local["Dataset"].unique()):
+            r_clean = df_local[(df_local["Dataset"] == ds) & (df_local["Model"] == "BiGCN-Plus-Clean")]
+            r_uid = df_local[(df_local["Dataset"] == ds) & (df_local["Model"] == "BiGCN-Plus-UserID")]
+            if r_clean.empty or r_uid.empty:
+                continue
+            c_acc = float(r_clean.iloc[0]["Acc_Mean"])
+            u_acc = float(r_uid.iloc[0]["Acc_Mean"])
+            c_f1 = float(r_clean.iloc[0]["F1_Mean"])
+            u_f1 = float(r_uid.iloc[0]["F1_Mean"])
+            diag_rows.append(
+                {
+                    "Dataset": ds,
+                    "Runs": int(r_uid.iloc[0]["Runs"]),
+                    "Clean_Acc": c_acc,
+                    "UserID_Acc": u_acc,
+                    "Leakage_Delta_Acc": u_acc - c_acc,
+                    "Clean_F1": c_f1,
+                    "UserID_F1": u_f1,
+                    "Leakage_Delta_F1": u_f1 - c_f1,
+                    "Status": "Diagnostic Only — Excluded from SOTA",
+                }
+            )
+
+    df_diag = pd.DataFrame(diag_rows)
+    df_diag.to_csv(os.path.join(tables_dir, "user_id_leakage_diagnostic.csv"), index=False)
+
+    md_lines = [
+        "# Chẩn đoán Rò rỉ Định danh Người dùng (User-ID Group Leakage Diagnostic — Loại khỏi Bảng SOTA)",
+        "",
+        "> **Cảnh báo phương pháp luận:** Biến thể `BiGCN-Plus-UserID` sử dụng ma trận nhân tần suất tài khoản $w_u K_{\\text{user}}$. Khi chia ngẫu nhiên theo cây sự kiện (`Stratified 5-Fold`), cùng một User-ID có thể xuất hiện ở cả Train và Test, khiến mô hình ghi nhớ hành vi tài khoản thay vì học tín hiệu lan truyền tổng quát. Kết quả dưới đây **chỉ phục vụ giải phẫu cảnh báo rò rỉ (Group Leakage)** và bị **loại bỏ hoàn toàn khỏi bảng đối sánh SOTA quốc tế**.",
+        "",
+        "| Dataset | Runs | `BiGCN-Plus-Clean` Acc | `BiGCN-Plus-UserID` Acc | Độ thổi phồng ảo ΔAcc | `BiGCN-Plus-Clean` F1 | `BiGCN-Plus-UserID` F1 | Độ thổi phồng ảo ΔF1 |",
+        "| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |",
+    ]
+    for _, r in df_diag.iterrows():
+        md_lines.append(
+            f"| {r['Dataset']} | {int(r['Runs'])} | {r['Clean_Acc']:.5f} | {r['UserID_Acc']:.5f} | "
+            f"{r['Leakage_Delta_Acc']:+.5f} | {r['Clean_F1']:.5f} | {r['UserID_F1']:.5f} | {r['Leakage_Delta_F1']:+.5f} |"
+        )
+    if df_diag.empty:
+        md_lines.append("| — | 0 | — | — | — | — | — | — |")
+
+    with open(os.path.join(tables_dir, "user_id_leakage_diagnostic.md"), "w", encoding="utf-8") as f:
+        f.write("\n".join(md_lines) + "\n")
+
+
 def build_external_benchmark_md(df_local, tables_dir):
     md_lines = [
         "# External Benchmark Positioning on Twitter15 & Twitter16",
@@ -567,23 +664,35 @@ def build_external_benchmark_md(df_local, tables_dir):
         md_lines.append(f"| {regime} | {name} | {t15:.5f} | {t16:.5f} | {proto} |")
 
     if not df_local.empty:
+        models_present = sorted(df_local["Model"].unique(), key=lambda x: MODEL_ORDER.index(x) if x in MODEL_ORDER else 999)
+        clean_models = [m for m in models_present if m not in DIAGNOSTIC_LEAKAGE_MODELS]
+        excluded_models = [m for m in models_present if m in DIAGNOSTIC_LEAKAGE_MODELS]
+
         md_lines.extend(
             [
                 "",
-                "## Local / Current Multi-Seed Results Observed",
+                "## Local Clean Models (Fair Group-A SOTA Comparison — Leak-Free)",
                 "",
                 "| Model | Runs | Twitter15 Acc (Mean ± Std) | Twitter16 Acc (Mean ± Std) |",
                 "| :--- | :---: | :---: | :---: |",
             ]
         )
-        models_present = sorted(df_local["Model"].unique(), key=lambda x: MODEL_ORDER.index(x) if x in MODEL_ORDER else 999)
-        for m in models_present:
+        for m in clean_models:
             r15 = df_local[(df_local["Model"] == m) & (df_local["Dataset"] == "Twitter15")]
             r16 = df_local[(df_local["Model"] == m) & (df_local["Dataset"] == "Twitter16")]
             s15 = f"{r15.iloc[0]['Acc_Mean']:.5f} ± {r15.iloc[0]['Acc_Std']:.5f}" if not r15.empty else "—"
             s16 = f"{r16.iloc[0]['Acc_Mean']:.5f} ± {r16.iloc[0]['Acc_Std']:.5f}" if not r16.empty else "—"
             runs = int(r15.iloc[0]["Runs"]) if not r15.empty else (int(r16.iloc[0]["Runs"]) if not r16.empty else 0)
             md_lines.append(f"| `{m}` | {runs} | {s15} | {s16} |")
+
+        if excluded_models:
+            excl_str = ", ".join(f"`{m}`" for m in excluded_models)
+            md_lines.extend(
+                [
+                    "",
+                    f"> **Ghi chú loại trừ rò rỉ (Group-Leakage Exclusion):** {excl_str} đã được loại bỏ hoàn toàn khỏi bảng đối sánh SOTA ở trên do sử dụng định danh tài khoản thô (User-ID overlap giữa các fold); xem chi tiết phân tích cảnh báo tại `user_id_leakage_diagnostic.md`.",
+                ]
+            )
 
     with open(os.path.join(tables_dir, "external_benchmark_sota.md"), "w", encoding="utf-8") as f:
         f.write("\n".join(md_lines) + "\n")
@@ -604,8 +713,15 @@ def build_latex_tables(df, tables_dir):
         "\\textbf{Dataset} & \\textbf{Mô hình} & \\textbf{Lượt chạy} & \\textbf{Accuracy} & \\textbf{Macro-F1} & \\textbf{Kappa} & \\textbf{AUC-ROC} \\\\",
         "\\midrule",
     ]
+    has_diag = False
     for _, r in df.iterrows():
-        m_tex = str(r["Model"]).replace("_", "\\_")
+        raw_model = str(r["Model"])
+        m_tex = raw_model.replace("_", "\\_")
+        if raw_model in DIAGNOSTIC_LEAKAGE_MODELS:
+            has_diag = True
+            model_cell = f"\\texttt{{{m_tex}}}$^\\dagger$"
+        else:
+            model_cell = f"\\texttt{{{m_tex}}}"
         acc_m = f"{r['Acc_Mean']:.5f}".replace(".", "{,}")
         acc_s = f"{r['Acc_Std']:.5f}".replace(".", "{,}")
         f1_m = f"{r['F1_Mean']:.5f}".replace(".", "{,}")
@@ -613,11 +729,16 @@ def build_latex_tables(df, tables_dir):
         kap = f"{r['Kappa']:.5f}".replace(".", "{,}")
         auc = f"{r['AUC_ROC']:.5f}".replace(".", "{,}")
         lines.append(
-            f"{r['Dataset']} & \\texttt{{{m_tex}}} & {int(r['Runs'])} & "
+            f"{r['Dataset']} & {model_cell} & {int(r['Runs'])} & "
             f"${acc_m} \\pm {acc_s}$ & ${f1_m} \\pm {f1_s}$ & "
             f"${kap}$ & ${auc}$ \\\\"
         )
-    lines.extend(["\\bottomrule", "\\end{tabular}}", "\\end{table}"])
+    lines.append("\\bottomrule")
+    if has_diag:
+        lines.append(
+            "\\multicolumn{7}{l}{\\footnotesize $^\\dagger$Biến thể chẩn đoán rò rỉ User-ID (Group Leakage), chỉ dùng cho giải phẫu cảnh báo, loại khỏi bảng đối sánh SOTA.}\\\\"
+        )
+    lines.extend(["\\end{tabular}}", "\\end{table}"])
     with open(os.path.join(tables_dir, "latex_tables.tex"), "w", encoding="utf-8") as f:
         f.write("\n".join(lines) + "\n")
 
@@ -625,24 +746,34 @@ def build_latex_tables(df, tables_dir):
 def _plot_single_dataset_bars(sub, ds, out_path):
     if sub.empty:
         return
-    fig, ax = plt.subplots(figsize=(11.5, 4.9))
+    fig, ax = plt.subplots(figsize=(11.5, 5.1))
     x = np.arange(len(sub))
     colors = [
-        "#dc2626" if "BiGCN-Plus-UserID" in m else ("#b91c1c" if "BiGCN-Plus-Clean" in m else ("#0284c7" if "BiGCN-Plus" in m else "#3b82f6"))
+        "#d97706" if m in DIAGNOSTIC_LEAKAGE_MODELS else ("#b91c1c" if "BiGCN-Plus-Clean" in m else ("#0284c7" if "BiGCN-Plus" in m else "#3b82f6"))
         for m in sub["Model"]
     ]
-    ax.bar(x, sub["Acc_Mean"], yerr=sub["Acc_Std"], capsize=3.5, color=colors, alpha=0.88, label="Độ chính xác (Accuracy)")
+    bars = ax.bar(x, sub["Acc_Mean"], yerr=sub["Acc_Std"], capsize=3.5, color=colors, alpha=0.88, label="Độ chính xác (Accuracy)")
+    for bar, m in zip(bars, sub["Model"]):
+        if m in DIAGNOSTIC_LEAKAGE_MODELS:
+            bar.set_hatch("//")
+            bar.set_edgecolor("#78350f")
+            bar.set_linewidth(1.0)
+            bar.set_label("Chẩn đoán rò rỉ User-ID (loại khỏi SOTA)")
     ax.plot(x, sub["F1_Mean"], color="#f97316", marker="o", lw=2.0, markersize=5.0, label="Macro-F1")
     ax.set_xticks(x)
-    ax.set_xticklabels(sub["Model"], rotation=32, ha="right", fontsize=10.5)
+    x_labels = [
+        f"{m}*\n(Chẩn đoán rò rỉ)" if m in DIAGNOSTIC_LEAKAGE_MODELS else m
+        for m in sub["Model"]
+    ]
+    ax.set_xticklabels(x_labels, rotation=32, ha="right", fontsize=10.0)
     ymin = max(0.35, float(sub["Acc_Mean"].min()) - 0.08)
     ax.set_ylim(ymin, 1.0)
     ax.yaxis.set_major_formatter(_vi_comma_fmt(2))
     ax.set_title(f"{ds} — Đối sánh {len(sub)} mô hình (25 lượt chạy: 5 seeds × 5 folds)", fontsize=12.5)
-    ax.set_xlabel("Cấu hình mô hình thực nghiệm", fontsize=10.5)
+    ax.set_xlabel("Cấu hình mô hình thực nghiệm (*Cảnh báo Group Leakage — loại khỏi SOTA)", fontsize=10.0)
     ax.set_ylabel("Điểm số trung bình (thang [0; 1])", fontsize=10.8)
     ax.grid(True, axis="y", ls="--", alpha=0.35)
-    ax.legend(fontsize=10, loc="lower right")
+    ax.legend(fontsize=9.2, loc="lower right")
     plt.tight_layout()
     plt.savefig(out_path, dpi=400)
     plt.close(fig)
@@ -668,28 +799,38 @@ def _plot_ablation_bars(sub, ds, out_path):
     sub_ab["__ord"] = sub_ab["Model"].apply(lambda m: ablation_order.index(m))
     sub_ab = sub_ab.sort_values("__ord")
 
-    fig, ax = plt.subplots(figsize=(10.8, 4.7))
+    fig, ax = plt.subplots(figsize=(10.8, 4.9))
     x = np.arange(len(sub_ab))
     colors = [
-        "#dc2626" if "BiGCN-Plus-UserID" in m else ("#b91c1c" if m == "BiGCN-Plus-Clean" else ("#0284c7" if "BiGCN-Plus" in m else "#64748b"))
+        "#d97706" if m in DIAGNOSTIC_LEAKAGE_MODELS else ("#b91c1c" if m == "BiGCN-Plus-Clean" else ("#0284c7" if "BiGCN-Plus" in m else "#64748b"))
         for m in sub_ab["Model"]
     ]
     bars = ax.bar(x, sub_ab["Acc_Mean"], yerr=sub_ab["Acc_Std"], capsize=3.5, color=colors, alpha=0.9, label="Accuracy")
+    for bar, m in zip(bars, sub_ab["Model"]):
+        if m in DIAGNOSTIC_LEAKAGE_MODELS:
+            bar.set_hatch("//")
+            bar.set_edgecolor("#78350f")
+            bar.set_linewidth(1.0)
+            bar.set_label("Chẩn đoán rò rỉ User-ID (loại khỏi SOTA)")
     ax.plot(x, sub_ab["F1_Mean"], color="#f59e0b", marker="s", lw=1.9, markersize=5, label="Macro-F1")
     for bar, v, s in zip(bars, sub_ab["Acc_Mean"], sub_ab["Acc_Std"]):
         y_top = float(v) + float(s) + 0.004
         ax.text(bar.get_x() + bar.get_width() / 2.0, y_top, f"{v:.4f}".replace(".", ","), ha="center", va="bottom", fontsize=8.2)
     ax.set_xticks(x)
-    ax.set_xticklabels(sub_ab["Model"], rotation=26, ha="right", fontsize=10)
+    x_labels = [
+        f"{m}*\n(Chẩn đoán rò rỉ)" if m in DIAGNOSTIC_LEAKAGE_MODELS else m
+        for m in sub_ab["Model"]
+    ]
+    ax.set_xticklabels(x_labels, rotation=26, ha="right", fontsize=9.5)
     ymin = max(0.35, float(sub_ab["Acc_Mean"].min()) - 0.10)
     ymax_data = float((sub_ab["Acc_Mean"] + sub_ab["Acc_Std"]).max())
     ax.set_ylim(ymin, min(1.03, ymax_data + 0.048))
     ax.yaxis.set_major_formatter(_vi_comma_fmt(2))
     ax.set_title(f"{ds} — Giải phẫu đóng góp từng thành phần kiến trúc", fontsize=12)
-    ax.set_xlabel("Biến thể giải phẫu kiến trúc", fontsize=10.5)
+    ax.set_xlabel("Biến thể giải phẫu kiến trúc (*Cảnh báo Group Leakage — loại khỏi SOTA)", fontsize=10.0)
     ax.set_ylabel("Accuracy / Macro-F1 (thang [0; 1])", fontsize=10.8)
     ax.grid(True, axis="y", ls="--", alpha=0.35)
-    ax.legend(fontsize=9.8, loc="lower right")
+    ax.legend(fontsize=9.2, loc="lower right")
     plt.tight_layout()
     plt.savefig(out_path, dpi=400, bbox_inches="tight", pad_inches=0.06)
     plt.close(fig)
@@ -896,11 +1037,20 @@ def plot_figures(df, fig_dir):
         )
 
     models_both = set(df[df["Dataset"] == "Twitter15"]["Model"]) & set(df[df["Dataset"] == "Twitter16"]["Model"])
-    key_ours = {"TF-IDF-Ridge", "GraphSAGE-Single", "BiGCN-Base", "EBGCN", "RAGCL", "BiGCN-Plus-B12", "BiGCN-Plus-Clean", "BiGCN-Plus-UserID"}
+    key_ours = {"TF-IDF-Ridge", "GraphSAGE-Single", "BiGCN-Base", "EBGCN", "RAGCL", "BiGCN-Plus-B12", "BiGCN-Plus-Clean"} - DIAGNOSTIC_LEAKAGE_MODELS
+    seen_ours_plus = False
+    seen_ours_base = False
     for m in sorted(models_both & key_ours, key=lambda x: MODEL_ORDER.index(x) if x in MODEL_ORDER else 999):
         a15 = float(df[(df["Dataset"] == "Twitter15") & (df["Model"] == m)]["Acc_Mean"].iloc[0])
         a16 = float(df[(df["Dataset"] == "Twitter16") & (df["Model"] == m)]["Acc_Mean"].iloc[0])
         is_plus = "BiGCN-Plus" in m
+        lbl_ours = None
+        if is_plus and not seen_ours_plus:
+            lbl_ours = "BiGCN-Plus chuẩn sạch (nhóm, không User-ID)"
+            seen_ours_plus = True
+        elif (not is_plus) and not seen_ours_base:
+            lbl_ours = "Mô hình nền tái lập sạch (nhóm)"
+            seen_ours_base = True
         ax.scatter(
             a15,
             a16,
@@ -908,6 +1058,7 @@ def plot_figures(df, fig_dir):
             marker="*",
             s=195 if is_plus else 135,
             edgecolors="black",
+            label=lbl_ours,
             zorder=5,
         )
         all_xs.append(a15)
@@ -930,7 +1081,7 @@ def plot_figures(df, fig_dir):
     ax.yaxis.set_major_formatter(_vi_comma_fmt(2))
     ax.set_xlabel("Độ chính xác trên Twitter15 (Accuracy, thang [0; 1])", fontsize=11)
     ax.set_ylabel("Độ chính xác trên Twitter16 (Accuracy, thang [0; 1])", fontsize=11)
-    ax.set_title("Định vị hiệu năng trên Twitter15 và Twitter16 so với công trình quốc tế", fontsize=12)
+    ax.set_title("Định vị hiệu năng mô hình sạch trên Twitter15 và Twitter16 so với công trình quốc tế", fontsize=11.8)
     leg = ax.legend(fontsize=8.8, loc="lower right", framealpha=0.94)
     ax.grid(True, ls="--", alpha=0.35)
 
@@ -973,6 +1124,7 @@ def main():
     build_statistical_tests(items, tables_dir)
     build_tree_sparsity_analysis(items, args.results_dir, tables_dir, fig_dir)
     build_early_detection_summary(items, args.results_dir, tables_dir, fig_dir)
+    build_user_id_leakage_diagnostic(df, tables_dir)
     build_external_benchmark_md(df, tables_dir)
     build_latex_tables(df, tables_dir)
     plot_figures(df, fig_dir)

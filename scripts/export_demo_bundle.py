@@ -29,6 +29,7 @@ from src.data_loader import (
     get_kfold_splits,
     load_dataset,
     make_batch,
+    split_train_val_indices,
     transform_sublinear_tfidf_texts,
 )
 from src.metrics import compute_metrics
@@ -96,21 +97,24 @@ def export_dataset_bundle(dataset, data_root, out_dir, cfg, args, device):
     lr = exp.get("lr", 0.0005)
     weight_decay = exp.get("weight_decay", 0.0001)
     batch_size = exp.get("batch_size", 128)
+    val_ratio = float(exp.get("val_ratio", 0.125) if args.val_ratio is None else args.val_ratio)
+    patience = int(exp.get("early_stopping_patience", 20) if args.patience is None else args.patience)
     b3_max_features = b3.get("max_features", 40000)
     ridge_lam = b3.get("ridge_lam", 0.45)
 
     ids, y, docs, trees = load_dataset(data_root, dataset)
     splits = get_kfold_splits(y, n_folds=args.n_folds, seed=args.seed)
     tr_idx, te_idx = splits[args.fold]
+    tr_sub, val_idx = split_train_val_indices(y, tr_idx, val_ratio=val_ratio, seed=args.seed * 100 + args.fold)
 
-    bow_mat, bow_vocab = fit_transform_bow_count(docs, tr_idx, max_features=vocab_size, return_vectorizer=True)
+    bow_mat, bow_vocab = fit_transform_bow_count(docs, tr_sub, max_features=vocab_size, return_vectorizer=True)
     vocab = bow_mat.shape[1]
 
     b3_logits, b3_artifacts = compute_branch3_logits(
         docs,
         trees,
         y,
-        tr_idx,
+        tr_sub,
         te_idx,
         use_user_id=False,
         u_weight=0.0,
@@ -121,14 +125,14 @@ def export_dataset_bundle(dataset, data_root, out_dir, cfg, args, device):
         return_artifacts=True,
     )
 
-    # Pure-text TF-IDF-Ridge primal weights (for fast live Demo comparison)
+    # Pure-text TF-IDF-Ridge primal weights (fit strictly on tr_sub)
     Xt_pure, pure_vocab, pure_idf = build_sublinear_tfidf_features(
-        docs, tr_idx, max_features=b3_max_features, return_vectorizer=True
+        docs, tr_sub, max_features=b3_max_features, return_vectorizer=True
     )
-    Xt_pure_tr = Xt_pure[tr_idx]
+    Xt_pure_tr = Xt_pure[tr_sub]
     K_pure_tr = (Xt_pure_tr @ Xt_pure_tr.T).toarray().astype(np.float64)
-    Y_tr = np.eye(4, dtype=np.float64)[y[tr_idx]]
-    alpha_pure = np.linalg.solve(K_pure_tr + ridge_lam * np.eye(len(tr_idx)), Y_tr)
+    Y_tr = np.eye(4, dtype=np.float64)[y[tr_sub]]
+    alpha_pure = np.linalg.solve(K_pure_tr + ridge_lam * np.eye(len(tr_sub)), Y_tr)
     W_ridge_pure = (Xt_pure_tr.T @ alpha_pure).astype(np.float32)
 
     # Verify Branch 3 primal reconstruction fidelity on unseen test split
@@ -192,14 +196,22 @@ def export_dataset_bundle(dataset, data_root, out_dir, cfg, args, device):
             model = build_baseline_model(m_name, vocab, m_args).to(device)
 
         optimizer = _make_optimizer(model, lr, weight_decay)
+        val_batches = [
+            make_batch(val_idx[s : s + batch_size], t_store, text_t, y_t, device, n_struct=n_struct, branch3_t=use_b3)
+            for s in range(0, len(val_idx), batch_size)
+        ]
         te_batches = [
             make_batch(te_idx[s : s + batch_size], t_store, text_t, y_t, device, n_struct=n_struct, branch3_t=use_b3)
             for s in range(0, len(te_idx), batch_size)
         ]
 
+        best_val_loss = float("inf")
+        best_state = None
+        no_improve = 0
+
         for _ in range(args.epochs):
             model.train()
-            perm = np.random.permutation(tr_idx)
+            perm = np.random.permutation(tr_sub)
             for s in range(0, len(perm), batch_size):
                 b = make_batch(perm[s : s + batch_size], t_store, text_t, y_t, device, n_struct=n_struct, branch3_t=use_b3)
                 optimizer.zero_grad()
@@ -214,6 +226,27 @@ def export_dataset_bundle(dataset, data_root, out_dir, cfg, args, device):
                 loss.backward()
                 torch.nn.utils.clip_grad_norm_(model.parameters(), 2.0)
                 optimizer.step()
+
+            if val_batches:
+                model.eval()
+                val_loss_sum = 0.0
+                val_n = 0
+                with torch.no_grad():
+                    for vb in val_batches:
+                        val_loss_sum += float(F.nll_loss(model(vb), vb.y, reduction="sum").item())
+                        val_n += int(vb.num_graphs)
+                val_loss = val_loss_sum / max(val_n, 1)
+                if val_loss < best_val_loss - 1e-6:
+                    best_val_loss = val_loss
+                    best_state = {k: v.detach().cpu().clone() for k, v in model.state_dict().items()}
+                    no_improve = 0
+                else:
+                    no_improve += 1
+                    if patience > 0 and no_improve >= patience:
+                        break
+
+        if best_state is not None:
+            model.load_state_dict({k: v.to(device) for k, v in best_state.items()})
 
         model.eval()
         probs = []
@@ -234,13 +267,14 @@ def export_dataset_bundle(dataset, data_root, out_dir, cfg, args, device):
     te_metrics["TF-IDF-Ridge"] = compute_metrics(y[te_idx], ridge_prob_te.argmax(axis=1), ridge_prob_te)
 
     bundle = {
-        "bundle_version": "v1_demo_fp16",
+        "bundle_version": "v2_demo_fp16_70_10_20",
         "dataset": dataset,
         "seed": int(args.seed),
         "fold": int(args.fold),
         "epochs": int(args.epochs),
         "device_trained": str(device),
-        "tr_idx": tr_idx.tolist(),
+        "tr_idx": tr_sub.tolist(),
+        "val_idx": val_idx.tolist(),
         "te_idx": te_idx.tolist(),
         "te_tids": [ids[i] for i in te_idx],
         "bow_vocab": bow_vocab,
@@ -279,6 +313,8 @@ def main():
     parser.add_argument("--epochs", type=int, default=100)
     parser.add_argument("--hidden_dim", type=int, default=None)
     parser.add_argument("--sage_dim", type=int, default=None)
+    parser.add_argument("--val_ratio", type=float, default=None)
+    parser.add_argument("--patience", type=int, default=None)
     parser.add_argument("--out_dir", type=str, default=os.path.join(ROOT_DIR, "results", "demo_models"))
     parser.add_argument("--device", type=str, default=None)
     args = parser.parse_args()

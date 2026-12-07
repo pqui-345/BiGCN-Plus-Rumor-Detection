@@ -3,7 +3,11 @@ experiment:
   datasets: ["Twitter15", "Twitter16"]
   seeds: [42, 43, 44, 45, 46]   # 5 seeds × 5 folds = 25 lượt/mô hình (có thể mở rộng lên 10 seeds)
   n_folds: 5
+  split_mode: "random"          # random | event_disjoint | temporal
+  event_sim_threshold: 0.35     # Ngưỡng cosine TF-IDF gom cụm sự kiện cho event_disjoint
+  val_ratio: 0.125              # Tách 12.5% từ 80% Train-outer => 70% Train / 10% Validation / 20% Test
   epochs: 100
+  early_stopping_patience: 20   # Dừng sớm dựa trên Validation NLL loss (0 để tắt)
   batch_size: 128
   lr: 0.0005
   weight_decay: 0.0001
@@ -13,6 +17,10 @@ experiment:
   bu_droprate: 0.2
   vocab_size: 5000
   snapshot_k: 5
+  snapshot_k_candidates: [1, 3, 5]   # Chọn K* trên Validation loss (không nhìn tập Test)
+  aux_w1: 0.35
+  aux_w2: 0.25
+  aux_loss_candidates: [[0.20, 0.15], [0.35, 0.25], [0.50, 0.35]]
 
 branch3:
   max_features: 40000

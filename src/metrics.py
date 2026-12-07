@@ -1,7 +1,8 @@
 # -*- coding: utf-8 -*-
 """
 Evaluation metrics (8 metric groups / 11 scalars) and multi-seed statistical testing
-(Wilcoxon signed-rank test & paired t-test). Works with scikit-learn or pure NumPy/SciPy.
+(Nadeau-Bengio corrected resampled t-test, seed-level paired t-test/Wilcoxon, and
+legacy per-run paired tests). Works with scikit-learn or pure NumPy/SciPy.
 """
 import numpy as np
 from scipy import stats
@@ -147,16 +148,111 @@ def paired_significance_test(scores_a, scores_b):
     a = np.asarray(scores_a, dtype=np.float64)
     b = np.asarray(scores_b, dtype=np.float64)
     diff = a - b
-    res = {"mean_diff": float(diff.mean()), "n": int(len(diff))}
+    res = {"mean_diff": float(diff.mean()) if len(diff) else 0.0, "n": int(len(diff))}
     if len(diff) < 2 or np.allclose(diff, 0.0):
+        res["t_stat"] = 0.0
         res["t_pvalue"] = 1.0
         res["wilcoxon_pvalue"] = 1.0
         return res
-    _, t_p = stats.ttest_rel(a, b)
+    t_stat, t_p = stats.ttest_rel(a, b)
+    if np.isnan(t_p):
+        t_stat, t_p = 0.0, 1.0
     try:
         _, w_p = stats.wilcoxon(diff, zero_method="wilcox")
+        if np.isnan(w_p):
+            w_p = 1.0
     except ValueError:
         w_p = 1.0
+    res["t_stat"] = float(t_stat)
     res["t_pvalue"] = float(t_p)
     res["wilcoxon_pvalue"] = float(w_p)
     return res
+
+
+def nadeau_bengio_corrected_ttest(scores_a, scores_b, n_folds=5, test_train_ratio=None):
+    """Nadeau-Bengio (2003) / Bouckaert-Frank (2004) corrected resampled paired t-test.
+
+    Adjusts standard error for overlapping training sets across repeated K-Fold CV:
+        SE = sqrt((1 / N + rho) * s_d^2), where rho = test_train_ratio or 1 / (K - 1).
+    """
+    a = np.asarray(scores_a, dtype=np.float64)
+    b = np.asarray(scores_b, dtype=np.float64)
+    diff = a - b
+    n = int(len(diff))
+    rho = float(test_train_ratio) if test_train_ratio is not None else (1.0 / max(int(n_folds) - 1, 1))
+    mean_d = float(diff.mean()) if n > 0 else 0.0
+
+    if n < 2:
+        return {
+            "mean_diff": mean_d,
+            "n": n,
+            "df": max(n - 1, 0),
+            "rho": rho,
+            "nb_t_stat": 0.0,
+            "nb_pvalue": 1.0,
+        }
+
+    var_d = float(diff.var(ddof=1))
+    if var_d <= 1e-18:
+        if abs(mean_d) <= 1e-15:
+            t_stat, p_val = 0.0, 1.0
+        else:
+            t_stat = float(np.sign(mean_d) * 1e6)
+            p_val = 0.0
+    else:
+        se = float(np.sqrt((1.0 / n + rho) * var_d))
+        t_stat = float(mean_d / se)
+        p_val = float(2.0 * stats.t.sf(abs(t_stat), df=n - 1))
+
+    return {
+        "mean_diff": mean_d,
+        "n": n,
+        "df": n - 1,
+        "rho": rho,
+        "nb_t_stat": t_stat,
+        "nb_pvalue": p_val,
+    }
+
+
+def repeated_cv_significance_test(keys, scores_a, scores_b, n_folds=None, test_train_ratio=None):
+    """Compute Nadeau-Bengio corrected t-test, seed-level paired tests (N=n_seeds), and naive run tests."""
+    a = np.asarray(scores_a, dtype=np.float64)
+    b = np.asarray(scores_b, dtype=np.float64)
+    if n_folds is None:
+        unique_folds = {int(f) for _, f in keys}
+        n_folds = len(unique_folds) if len(unique_folds) >= 2 else 5
+
+    nb = nadeau_bengio_corrected_ttest(a, b, n_folds=n_folds, test_train_ratio=test_train_ratio)
+    naive = paired_significance_test(a, b)
+
+    # Aggregate fold scores per independent random seed
+    seed_buckets_a = {}
+    seed_buckets_b = {}
+    for (seed, _fold), va, vb in zip(keys, a, b):
+        s_int = int(seed)
+        seed_buckets_a.setdefault(s_int, []).append(float(va))
+        seed_buckets_b.setdefault(s_int, []).append(float(vb))
+
+    seeds_sorted = sorted(seed_buckets_a.keys())
+    seed_a = np.array([float(np.mean(seed_buckets_a[s])) for s in seeds_sorted], dtype=np.float64)
+    seed_b = np.array([float(np.mean(seed_buckets_b[s])) for s in seeds_sorted], dtype=np.float64)
+    seed_diff = seed_a - seed_b
+    seed_test = paired_significance_test(seed_a, seed_b)
+
+    return {
+        "n": nb["n"],
+        "n_folds": int(n_folds),
+        "n_seeds": int(len(seeds_sorted)),
+        "mean_diff": nb["mean_diff"],
+        "nb_df": nb["df"],
+        "nb_rho": nb["rho"],
+        "nb_t_stat": nb["nb_t_stat"],
+        "nb_pvalue": nb["nb_pvalue"],
+        "seed_mean_diff": seed_test["mean_diff"],
+        "seed_t_stat": seed_test["t_stat"],
+        "seed_t_pvalue": seed_test["t_pvalue"],
+        "seed_wilcoxon_pvalue": seed_test["wilcoxon_pvalue"],
+        "seed_wins": int(np.sum(seed_diff > 1e-12)),
+        "naive_t_pvalue": naive["t_pvalue"],
+        "naive_wilcoxon_pvalue": naive["wilcoxon_pvalue"],
+    }
