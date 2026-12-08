@@ -22,27 +22,33 @@ Separation into **Group A** (open `rumdetect2017` source-tweet text + structure 
 | Group A (Open rumdetect2017, source-only) | BiGCN Re-impl (BiTGN EMNLP 2023) | 0.84020 | 0.87330 | 5-Fold CV |
 | Group A (Open rumdetect2017, source TF-IDF) | BiGCN (TF-IDF, COLING 2025) | 0.81800 | 0.84700 | 5-Fold / Multi-split |
 
-## Local / Current Multi-Seed Results Observed
+## Local Clean Models (Fair Group-A SOTA Comparison — Leak-Free)
 
 | Model | Runs | Twitter15 Acc (Mean ± Std) | Twitter16 Acc (Mean ± Std) |
 | :--- | :---: | :---: | :---: |
-| `TF-IDF-Ridge` | 25 | 0.83691 ± 0.01519 | 0.85230 ± 0.02954 |
-| `TF-IDF-LR` | 25 | 0.83087 ± 0.01630 | 0.84277 ± 0.02640 |
-| `TF-IDF-SVC` | 25 | 0.79490 ± 0.02574 | 0.83422 ± 0.02382 |
-| `MLP-BoW` | 25 | 0.81732 ± 0.02162 | 0.84450 ± 0.02257 |
-| `GCN-Single` | 25 | 0.77356 ± 0.02084 | 0.65356 ± 0.03560 |
-| `GraphSAGE-Single` | 25 | 0.83020 ± 0.02617 | 0.86137 ± 0.02466 |
-| `GAT-Single` | 25 | 0.80228 ± 0.02515 | 0.84206 ± 0.02723 |
-| `BiGCN-Base` | 25 | 0.83745 ± 0.02294 | 0.86334 ± 0.02678 |
-| `BiGCN-NoRoot` | 25 | 0.83248 ± 0.02458 | 0.86726 ± 0.02642 |
-| `BiGCN-NoDropEdge` | 25 | 0.83624 ± 0.02133 | 0.86335 ± 0.02839 |
-| `BiGCN-TDOnly` | 25 | 0.82725 ± 0.02515 | 0.85722 ± 0.02888 |
-| `BiGCN-BUOnly` | 25 | 0.80698 ± 0.02462 | 0.76286 ± 0.03682 |
-| `BiGCN-Base+` | 25 | 0.82054 ± 0.01952 | 0.85988 ± 0.02327 |
-| `EBGCN` | 25 | 0.83597 ± 0.02206 | 0.86334 ± 0.02631 |
-| `RAGCL` | 25 | 0.83638 ± 0.02373 | 0.86579 ± 0.02938 |
-| `BiGCN-Plus-B1Only` | 25 | 0.83987 ± 0.02463 | 0.86383 ± 0.02974 |
-| `BiGCN-Plus-B2Only` | 25 | 0.84282 ± 0.02363 | 0.86187 ± 0.02642 |
-| `BiGCN-Plus-B12` | 25 | 0.84268 ± 0.02331 | 0.86798 ± 0.02848 |
-| `BiGCN-Plus-Clean` | 25 | 0.85315 ± 0.02114 | 0.87312 ± 0.02826 |
-| `BiGCN-Plus-UserID` | 25 | 0.87987 ± 0.01998 | 0.89267 ± 0.02165 |
+| `TF-IDF-Ridge` | 25 | 0.82698 ± 0.01877 | 0.83349 ± 0.02451 |
+| `TF-IDF-Ridge-AutoLOO` | 25 | 0.82510 ± 0.02071 | 0.83519 ± 0.02582 |
+| `TF-IDF-LR` | 25 | 0.82067 ± 0.01682 | 0.82785 ± 0.03024 |
+| `TF-IDF-SVC` | 25 | 0.82430 ± 0.01959 | 0.83568 ± 0.02791 |
+| `MLP-BoW` | 25 | 0.80765 ± 0.01749 | 0.82959 ± 0.02356 |
+| `GCN-Single` | 25 | 0.74215 ± 0.02951 | 0.67068 ± 0.04357 |
+| `GraphSAGE-Single` | 25 | 0.82322 ± 0.02265 | 0.84524 ± 0.02779 |
+| `GAT-Single` | 25 | 0.80510 ± 0.02455 | 0.83522 ± 0.02264 |
+| `BiGCN-Base` | 25 | 0.83221 ± 0.01980 | 0.85210 ± 0.02365 |
+| `BiGCN-NoRoot` | 25 | 0.82067 ± 0.02260 | 0.85381 ± 0.02590 |
+| `BiGCN-NoDropEdge` | 25 | 0.82980 ± 0.02063 | 0.85284 ± 0.02637 |
+| `BiGCN-TDOnly` | 25 | 0.82336 ± 0.01830 | 0.84452 ± 0.02758 |
+| `BiGCN-BUOnly` | 25 | 0.79409 ± 0.03286 | 0.73643 ± 0.05071 |
+| `BiGCN-Base+` | 25 | 0.81463 ± 0.01989 | 0.85110 ± 0.01833 |
+| `EBGCN` | 25 | 0.83517 ± 0.02153 | 0.85040 ± 0.02818 |
+| `RAGCL` | 25 | 0.83128 ± 0.02184 | 0.84844 ± 0.02400 |
+| `BiGCN-Base-AutoLOO` | 25 | 0.85651 ± 0.01937 | 0.86676 ± 0.02267 |
+| `EBGCN-AutoLOO` | 25 | 0.85651 ± 0.01882 | 0.86627 ± 0.02638 |
+| `RAGCL-AutoLOO` | 25 | 0.85195 ± 0.01976 | 0.86579 ± 0.02316 |
+| `BiGCN-Plus-B1Only` | 25 | 0.83409 ± 0.02160 | 0.85406 ± 0.02598 |
+| `BiGCN-Plus-B2Only` | 25 | 0.83181 ± 0.01908 | 0.85063 ± 0.02889 |
+| `BiGCN-Plus-B12` | 25 | 0.83745 ± 0.02040 | 0.85552 ± 0.02712 |
+| `BiGCN-Plus-Clean-NoGraph` | 25 | 0.84765 ± 0.01597 | 0.86138 ± 0.02659 |
+| `BiGCN-Plus-Clean` | 25 | 0.85181 ± 0.01775 | 0.86408 ± 0.02418 |
+
+> **Ghi chú loại trừ rò rỉ (Group-Leakage Exclusion):** `BiGCN-Plus-UserID` đã được loại bỏ hoàn toàn khỏi bảng đối sánh SOTA ở trên do sử dụng định danh tài khoản thô (User-ID overlap giữa các fold); xem chi tiết phân tích cảnh báo tại `user_id_leakage_diagnostic.md`.

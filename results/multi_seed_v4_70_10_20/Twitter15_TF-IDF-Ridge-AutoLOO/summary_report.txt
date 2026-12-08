@@ -1,0 +1,16 @@
+Dataset: Twitter15 | Model: TF-IDF-Ridge-AutoLOO
+Device: cuda | Primary Eval: last
+Seeds (5): [42, 43, 44, 45, 46] | Folds (5): [0, 1, 2, 3, 4] | Total Runs: 25
+Mean Time: 1.5614 s/ep (or fold)
+----------------------------------------------------------------
+Accuracy          : 0.8251 +/- 0.0207 (seed-std=0.0095)
+Macro-Precision   : 0.8293 +/- 0.0194 (seed-std=0.0095)
+Macro-Recall      : 0.8252 +/- 0.0206 (seed-std=0.0095)
+Macro-F1          : 0.8260 +/- 0.0203 (seed-std=0.0095)
+F1-NR             : 0.7665 +/- 0.0373 (seed-std=0.0160)
+F1-FR             : 0.8274 +/- 0.0275 (seed-std=0.0123)
+F1-TR             : 0.8975 +/- 0.0224 (seed-std=0.0077)
+F1-UR             : 0.8126 +/- 0.0347 (seed-std=0.0092)
+Cohen-Kappa       : 0.7668 +/- 0.0276 (seed-std=0.0127)
+MCC               : 0.7676 +/- 0.0274 (seed-std=0.0128)
+AUC-ROC           : 0.9525 +/- 0.0078 (seed-std=0.0039)

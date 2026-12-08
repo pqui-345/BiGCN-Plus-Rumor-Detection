@@ -1,0 +1,16 @@
+Dataset: Twitter16 | Model: RAGCL
+Device: cuda | Primary Eval: last
+Seeds (5): [42, 43, 44, 45, 46] | Folds (5): [0, 1, 2, 3, 4] | Total Runs: 5
+Mean Time: 0.3344 s/ep (or fold)
+----------------------------------------------------------------
+Accuracy          : 0.4000 +/- 0.0142 (seed-std=0.0142)
+Macro-Precision   : 0.4206 +/- 0.0153 (seed-std=0.0153)
+Macro-Recall      : 0.3996 +/- 0.0142 (seed-std=0.0142)
+Macro-F1          : 0.3567 +/- 0.0182 (seed-std=0.0182)
+F1-NR             : 0.5768 +/- 0.0212 (seed-std=0.0212)
+F1-FR             : 0.2654 +/- 0.0281 (seed-std=0.0281)
+F1-TR             : 0.1820 +/- 0.0279 (seed-std=0.0279)
+F1-UR             : 0.4026 +/- 0.0361 (seed-std=0.0361)
+Cohen-Kappa       : 0.1994 +/- 0.0189 (seed-std=0.0189)
+MCC               : 0.2167 +/- 0.0184 (seed-std=0.0184)
+AUC-ROC           : 0.7379 +/- 0.0075 (seed-std=0.0075)

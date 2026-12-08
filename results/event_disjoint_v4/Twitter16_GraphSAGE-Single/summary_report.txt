@@ -1,0 +1,16 @@
+Dataset: Twitter16 | Model: GraphSAGE-Single
+Device: cuda | Primary Eval: last
+Seeds (5): [42, 43, 44, 45, 46] | Folds (5): [0, 1, 2, 3, 4] | Total Runs: 25
+Mean Time: 0.0912 s/ep (or fold)
+----------------------------------------------------------------
+Accuracy          : 0.5033 +/- 0.0978 (seed-std=0.0419)
+Macro-Precision   : 0.5231 +/- 0.1285 (seed-std=0.0440)
+Macro-Recall      : 0.5034 +/- 0.0982 (seed-std=0.0422)
+Macro-F1          : 0.4699 +/- 0.1299 (seed-std=0.0557)
+F1-NR             : 0.5717 +/- 0.1434 (seed-std=0.0557)
+F1-FR             : 0.3688 +/- 0.1569 (seed-std=0.0728)
+F1-TR             : 0.6266 +/- 0.2136 (seed-std=0.0521)
+F1-UR             : 0.3126 +/- 0.1562 (seed-std=0.0780)
+Cohen-Kappa       : 0.3374 +/- 0.1309 (seed-std=0.0561)
+MCC               : 0.3604 +/- 0.1197 (seed-std=0.0454)
+AUC-ROC           : 0.7895 +/- 0.0655 (seed-std=0.0136)

@@ -1,118 +1,150 @@
-# Paired Statistical Significance Tests (Paired t-test & Wilcoxon Signed-Rank)
+# Statistical Significance Tests for Repeated 5-Fold CV (Nadeau–Bengio Corrected t-test & Seed-Level N=5)
 
-| Dataset | Model A | Reference B | N Pairs | ΔAcc (A-B) | Paired-t p (Acc) | Wilcoxon p (Acc) | ΔF1 (A-B) | Wilcoxon p (F1) |
-| :--- | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| Twitter15 | `BiGCN-BUOnly` | `BiGCN-Base` | 25 | -0.03047 | 1.13e-06 | 2.096e-05* | -0.03032 | 4.172e-07 |
-| Twitter15 | `BiGCN-BUOnly` | `BiGCN-Base+` | 25 | -0.01356 | 0.01701 | 0.02475* | -0.01341 | 0.03934 |
-| Twitter15 | `BiGCN-BUOnly` | `BiGCN-Plus-Clean` | 25 | -0.04617 | 2.814e-09 | 1.22e-05* | -0.04617 | 5.96e-08 |
-| Twitter15 | `BiGCN-Base` | `BiGCN-Base+` | 25 | +0.01691 | 6.999e-05 | 0.0004384* | +0.01690 | 0.000103 |
-| Twitter15 | `BiGCN-Base` | `BiGCN-Plus-Clean` | 25 | -0.01570 | 4.306e-07 | 1.709e-05* | -0.01586 | 1.788e-07 |
-| Twitter15 | `BiGCN-Base+` | `BiGCN-Base` | 25 | -0.01691 | 6.999e-05 | 0.0004384* | -0.01690 | 0.000103 |
-| Twitter15 | `BiGCN-Base+` | `BiGCN-Plus-Clean` | 25 | -0.03262 | 1.304e-09 | 1.779e-05* | -0.03276 | 5.96e-08 |
-| Twitter15 | `BiGCN-NoDropEdge` | `BiGCN-Base` | 25 | -0.00121 | 0.5147 | 0.7814 | -0.00121 | 0.5782 |
-| Twitter15 | `BiGCN-NoDropEdge` | `BiGCN-Base+` | 25 | +0.01570 | 2.842e-05 | 0.0002493* | +0.01569 | 5.388e-05 |
-| Twitter15 | `BiGCN-NoDropEdge` | `BiGCN-Plus-Clean` | 25 | -0.01691 | 4.625e-07 | 2.503e-05* | -0.01707 | 5.96e-07 |
-| Twitter15 | `BiGCN-NoRoot` | `BiGCN-Base` | 25 | -0.00497 | 0.02624 | 0.07673 | -0.00452 | 0.1336 |
-| Twitter15 | `BiGCN-NoRoot` | `BiGCN-Base+` | 25 | +0.01195 | 0.006134 | 0.009566* | +0.01239 | 0.004605 |
-| Twitter15 | `BiGCN-NoRoot` | `BiGCN-Plus-Clean` | 25 | -0.02067 | 4.537e-09 | 1.835e-05* | -0.02037 | 4.172e-07 |
-| Twitter15 | `BiGCN-Plus-B12` | `BiGCN-Base` | 25 | +0.00523 | 0.04919 | 0.0609 | +0.00541 | 0.07098 |
-| Twitter15 | `BiGCN-Plus-B12` | `BiGCN-Base+` | 25 | +0.02215 | 4.325e-06 | 9.421e-05* | +0.02232 | 1.234e-05 |
-| Twitter15 | `BiGCN-Plus-B12` | `BiGCN-Plus-Clean` | 25 | -0.01047 | 1.036e-07 | 1.737e-05* | -0.01044 | 5.96e-08 |
-| Twitter15 | `BiGCN-Plus-B1Only` | `BiGCN-Base` | 25 | +0.00242 | 0.3258 | 0.3291 | +0.00256 | 0.3254 |
-| Twitter15 | `BiGCN-Plus-B1Only` | `BiGCN-Base+` | 25 | +0.01933 | 4.508e-05 | 0.0001908* | +0.01946 | 2.664e-05 |
-| Twitter15 | `BiGCN-Plus-B1Only` | `BiGCN-Plus-Clean` | 25 | -0.01329 | 3.791e-07 | 4.52e-05* | -0.01330 | 1.132e-06 |
-| Twitter15 | `BiGCN-Plus-B2Only` | `BiGCN-Base` | 25 | +0.00537 | 0.05159 | 0.09986 | +0.00551 | 0.06263 |
-| Twitter15 | `BiGCN-Plus-B2Only` | `BiGCN-Base+` | 25 | +0.02228 | 7.38e-06 | 9.476e-05* | +0.02241 | 1.007e-05 |
-| Twitter15 | `BiGCN-Plus-B2Only` | `BiGCN-Plus-Clean` | 25 | -0.01034 | 6.238e-06 | 0.0001163* | -0.01035 | 1.234e-05 |
-| Twitter15 | `BiGCN-Plus-Clean` | `BiGCN-Base` | 25 | +0.01570 | 4.306e-07 | 1.709e-05* | +0.01586 | 1.788e-07 |
-| Twitter15 | `BiGCN-Plus-Clean` | `BiGCN-Base+` | 25 | +0.03262 | 1.304e-09 | 1.779e-05* | +0.03276 | 5.96e-08 |
-| Twitter15 | `BiGCN-Plus-UserID` | `BiGCN-Base` | 25 | +0.04242 | 2.366e-12 | 1.216e-05* | +0.04241 | 5.96e-08 |
-| Twitter15 | `BiGCN-Plus-UserID` | `BiGCN-Base+` | 25 | +0.05933 | 3.492e-14 | 1.211e-05* | +0.05932 | 5.96e-08 |
-| Twitter15 | `BiGCN-Plus-UserID` | `BiGCN-Plus-Clean` | 25 | +0.02671 | 2.553e-11 | 1.198e-05* | +0.02656 | 5.96e-08 |
-| Twitter15 | `BiGCN-TDOnly` | `BiGCN-Base` | 25 | -0.01020 | 0.003402 | 0.005328* | -0.00982 | 0.008069 |
-| Twitter15 | `BiGCN-TDOnly` | `BiGCN-Base+` | 25 | +0.00671 | 0.1027 | 0.1643 | +0.00708 | 0.1563 |
-| Twitter15 | `BiGCN-TDOnly` | `BiGCN-Plus-Clean` | 25 | -0.02591 | 1.225e-12 | 1.204e-05* | -0.02568 | 5.96e-08 |
-| Twitter15 | `EBGCN` | `BiGCN-Base` | 25 | -0.00148 | 0.3815 | 0.5728 | -0.00142 | 0.5782 |
-| Twitter15 | `EBGCN` | `BiGCN-Base+` | 25 | +0.01544 | 0.000102 | 0.000304* | +0.01549 | 0.000103 |
-| Twitter15 | `EBGCN` | `BiGCN-Plus-Clean` | 25 | -0.01718 | 6.014e-09 | 1.761e-05* | -0.01727 | 1.192e-07 |
-| Twitter15 | `GAT-Single` | `BiGCN-Base` | 25 | -0.03517 | 9.496e-11 | 1.809e-05* | -0.03438 | 1.192e-07 |
-| Twitter15 | `GAT-Single` | `BiGCN-Base+` | 25 | -0.01826 | 0.0003003 | 0.0005833* | -0.01748 | 0.0003291 |
-| Twitter15 | `GAT-Single` | `BiGCN-Plus-Clean` | 25 | -0.05087 | 1.352e-13 | 1.206e-05* | -0.05024 | 5.96e-08 |
-| Twitter15 | `GCN-Single` | `BiGCN-Base` | 25 | -0.06389 | 1.918e-12 | 1.214e-05* | -0.06347 | 5.96e-08 |
-| Twitter15 | `GCN-Single` | `BiGCN-Base+` | 25 | -0.04698 | 6.593e-10 | 1.805e-05* | -0.04657 | 5.96e-08 |
-| Twitter15 | `GCN-Single` | `BiGCN-Plus-Clean` | 25 | -0.07960 | 2.694e-14 | 1.226e-05* | -0.07933 | 5.96e-08 |
-| Twitter15 | `GraphSAGE-Single` | `BiGCN-Base` | 25 | -0.00725 | 0.02183 | 0.03701* | -0.00701 | 0.03417 |
-| Twitter15 | `GraphSAGE-Single` | `BiGCN-Base+` | 25 | +0.00966 | 0.02652 | 0.02847* | +0.00989 | 0.02191 |
-| Twitter15 | `GraphSAGE-Single` | `BiGCN-Plus-Clean` | 25 | -0.02295 | 1.339e-09 | 1.201e-05* | -0.02287 | 5.96e-08 |
-| Twitter15 | `MLP-BoW` | `BiGCN-Base` | 25 | -0.02013 | 2.035e-06 | 7.063e-05* | -0.01999 | 1.234e-05 |
-| Twitter15 | `MLP-BoW` | `BiGCN-Base+` | 25 | -0.00322 | 0.4329 | 0.4834 | -0.00309 | 0.5249 |
-| Twitter15 | `MLP-BoW` | `BiGCN-Plus-Clean` | 25 | -0.03584 | 3.343e-13 | 1.193e-05* | -0.03584 | 5.96e-08 |
-| Twitter15 | `RAGCL` | `BiGCN-Base` | 25 | -0.00107 | 0.6171 | 0.6468 | -0.00084 | 0.7112 |
-| Twitter15 | `RAGCL` | `BiGCN-Base+` | 25 | +0.01584 | 1.669e-05 | 0.0001816* | +0.01606 | 3.195e-05 |
-| Twitter15 | `RAGCL` | `BiGCN-Plus-Clean` | 25 | -0.01678 | 2.161e-06 | 8.963e-05* | -0.01670 | 1.508e-05 |
-| Twitter15 | `TF-IDF-LR` | `BiGCN-Base` | 25 | -0.00658 | 0.1468 | 0.1779 | -0.00469 | 0.3388 |
-| Twitter15 | `TF-IDF-LR` | `BiGCN-Base+` | 25 | +0.01034 | 0.01217 | 0.02369* | +0.01221 | 0.01731 |
-| Twitter15 | `TF-IDF-LR` | `BiGCN-Plus-Clean` | 25 | -0.02228 | 6.3e-06 | 8.976e-05* | -0.02055 | 1.83e-05 |
-| Twitter15 | `TF-IDF-Ridge` | `BiGCN-Base` | 25 | -0.00054 | 0.8957 | 0.9142 | +0.00027 | 0.8949 |
-| Twitter15 | `TF-IDF-Ridge` | `BiGCN-Base+` | 25 | +0.01638 | 3.512e-05 | 0.000391* | +0.01718 | 6.366e-05 |
-| Twitter15 | `TF-IDF-Ridge` | `BiGCN-Plus-Clean` | 25 | -0.01624 | 9.868e-05 | 0.0002301* | -0.01558 | 0.000103 |
-| Twitter15 | `TF-IDF-SVC` | `BiGCN-Base` | 25 | -0.04255 | 2.312e-07 | 2.24e-05* | -0.04566 | 4.172e-07 |
-| Twitter15 | `TF-IDF-SVC` | `BiGCN-Base+` | 25 | -0.02564 | 7.647e-05 | 0.0002048* | -0.02875 | 5.388e-05 |
-| Twitter15 | `TF-IDF-SVC` | `BiGCN-Plus-Clean` | 25 | -0.05826 | 8.543e-11 | 1.214e-05* | -0.06151 | 5.96e-08 |
-| Twitter16 | `BiGCN-BUOnly` | `BiGCN-Base` | 25 | -0.10049 | 7.406e-13 | 1.214e-05* | -0.09858 | 5.96e-08 |
-| Twitter16 | `BiGCN-BUOnly` | `BiGCN-Base+` | 25 | -0.09703 | 1.142e-13 | 1.219e-05* | -0.09504 | 5.96e-08 |
-| Twitter16 | `BiGCN-BUOnly` | `BiGCN-Plus-Clean` | 25 | -0.11026 | 5.238e-14 | 1.219e-05* | -0.10828 | 5.96e-08 |
-| Twitter16 | `BiGCN-Base` | `BiGCN-Base+` | 25 | +0.00346 | 0.54 | 0.7531 | +0.00354 | 0.7712 |
-| Twitter16 | `BiGCN-Base` | `BiGCN-Plus-Clean` | 25 | -0.00977 | 0.001312 | 0.002928* | -0.00970 | 0.003088 |
-| Twitter16 | `BiGCN-Base+` | `BiGCN-Base` | 25 | -0.00346 | 0.54 | 0.7531 | -0.00354 | 0.7712 |
-| Twitter16 | `BiGCN-Base+` | `BiGCN-Plus-Clean` | 25 | -0.01323 | 0.01205 | 0.01053* | -0.01324 | 0.01597 |
-| Twitter16 | `BiGCN-NoDropEdge` | `BiGCN-Base` | 25 | +0.00000 | 0.9989 | 0.7621 | -0.00066 | 0.4578 |
-| Twitter16 | `BiGCN-NoDropEdge` | `BiGCN-Base+` | 25 | +0.00346 | 0.549 | 0.4648 | +0.00288 | 0.6915 |
-| Twitter16 | `BiGCN-NoDropEdge` | `BiGCN-Plus-Clean` | 25 | -0.00977 | 0.0006446 | 0.001201* | -0.01036 | 0.0007478 |
-| Twitter16 | `BiGCN-NoRoot` | `BiGCN-Base` | 25 | +0.00392 | 0.349 | 0.2513 | +0.00425 | 0.2635 |
-| Twitter16 | `BiGCN-NoRoot` | `BiGCN-Base+` | 25 | +0.00738 | 0.1447 | 0.0731 | +0.00780 | 0.1817 |
-| Twitter16 | `BiGCN-NoRoot` | `BiGCN-Plus-Clean` | 25 | -0.00585 | 0.08039 | 0.1118 | -0.00544 | 0.1014 |
-| Twitter16 | `BiGCN-Plus-B12` | `BiGCN-Base` | 25 | +0.00464 | 0.04659 | 0.04082* | +0.00462 | 0.05875 |
-| Twitter16 | `BiGCN-Plus-B12` | `BiGCN-Base+` | 25 | +0.00810 | 0.1233 | 0.1189 | +0.00816 | 0.1409 |
-| Twitter16 | `BiGCN-Plus-B12` | `BiGCN-Plus-Clean` | 25 | -0.00513 | 0.000872 | 0.002527* | -0.00508 | 0.003252 |
-| Twitter16 | `BiGCN-Plus-B1Only` | `BiGCN-Base` | 25 | +0.00049 | 0.8612 | 0.6577 | +0.00039 | 0.5602 |
-| Twitter16 | `BiGCN-Plus-B1Only` | `BiGCN-Base+` | 25 | +0.00395 | 0.4588 | 0.3543 | +0.00394 | 0.4742 |
-| Twitter16 | `BiGCN-Plus-B1Only` | `BiGCN-Plus-Clean` | 25 | -0.00928 | 0.0001461 | 0.0006585* | -0.00930 | 0.0007478 |
-| Twitter16 | `BiGCN-Plus-B2Only` | `BiGCN-Base` | 25 | -0.00148 | 0.7002 | 0.9088 | -0.00182 | 0.615 |
-| Twitter16 | `BiGCN-Plus-B2Only` | `BiGCN-Base+` | 25 | +0.00198 | 0.6399 | 0.6002 | +0.00172 | 0.8119 |
-| Twitter16 | `BiGCN-Plus-B2Only` | `BiGCN-Plus-Clean` | 25 | -0.01125 | 0.0008946 | 0.001555* | -0.01152 | 0.0001879 |
-| Twitter16 | `BiGCN-Plus-Clean` | `BiGCN-Base` | 25 | +0.00977 | 0.001312 | 0.002928* | +0.00970 | 0.003088 |
-| Twitter16 | `BiGCN-Plus-Clean` | `BiGCN-Base+` | 25 | +0.01323 | 0.01205 | 0.01053* | +0.01324 | 0.01597 |
-| Twitter16 | `BiGCN-Plus-UserID` | `BiGCN-Base` | 25 | +0.02933 | 1.126e-06 | 4.906e-05* | +0.02883 | 3.278e-06 |
-| Twitter16 | `BiGCN-Plus-UserID` | `BiGCN-Base+` | 25 | +0.03279 | 1.147e-08 | 1.791e-05* | +0.03237 | 1.192e-07 |
-| Twitter16 | `BiGCN-Plus-UserID` | `BiGCN-Plus-Clean` | 25 | +0.01956 | 4.956e-06 | 5.659e-05* | +0.01913 | 1.508e-05 |
-| Twitter16 | `BiGCN-TDOnly` | `BiGCN-Base` | 25 | -0.00612 | 0.1253 | 0.18 | -0.00604 | 0.2099 |
-| Twitter16 | `BiGCN-TDOnly` | `BiGCN-Base+` | 25 | -0.00266 | 0.6023 | 0.7087 | -0.00250 | 0.6915 |
-| Twitter16 | `BiGCN-TDOnly` | `BiGCN-Plus-Clean` | 25 | -0.01589 | 2.488e-06 | 0.000152* | -0.01574 | 8.166e-06 |
-| Twitter16 | `EBGCN` | `BiGCN-Base` | 25 | -0.00000 | 0.9987 | 0.7398 | -0.00019 | 0.8639 |
-| Twitter16 | `EBGCN` | `BiGCN-Base+` | 25 | +0.00346 | 0.4874 | 0.2834 | +0.00336 | 0.4578 |
-| Twitter16 | `EBGCN` | `BiGCN-Plus-Clean` | 25 | -0.00978 | 0.001636 | 0.003539* | -0.00988 | 0.002785 |
-| Twitter16 | `GAT-Single` | `BiGCN-Base` | 25 | -0.02128 | 5.298e-05 | 0.0004573* | -0.02045 | 8.804e-05 |
-| Twitter16 | `GAT-Single` | `BiGCN-Base+` | 25 | -0.01782 | 0.001262 | 0.002721* | -0.01691 | 0.002785 |
-| Twitter16 | `GAT-Single` | `BiGCN-Plus-Clean` | 25 | -0.03106 | 1.333e-09 | 1.802e-05* | -0.03015 | 1.192e-07 |
-| Twitter16 | `GCN-Single` | `BiGCN-Base` | 25 | -0.20979 | 2.141e-18 | 1.226e-05* | -0.21723 | 5.96e-08 |
-| Twitter16 | `GCN-Single` | `BiGCN-Base+` | 25 | -0.20633 | 2.877e-20 | 1.226e-05* | -0.21369 | 5.96e-08 |
-| Twitter16 | `GCN-Single` | `BiGCN-Plus-Clean` | 25 | -0.21956 | 6.008e-19 | 1.227e-05* | -0.22693 | 5.96e-08 |
-| Twitter16 | `GraphSAGE-Single` | `BiGCN-Base` | 25 | -0.00197 | 0.639 | 0.4233 | -0.00269 | 0.3254 |
-| Twitter16 | `GraphSAGE-Single` | `BiGCN-Base+` | 25 | +0.00149 | 0.7705 | 0.668 | +0.00086 | 0.7915 |
-| Twitter16 | `GraphSAGE-Single` | `BiGCN-Plus-Clean` | 25 | -0.01175 | 0.004667 | 0.005827* | -0.01238 | 0.003419 |
-| Twitter16 | `MLP-BoW` | `BiGCN-Base` | 25 | -0.01885 | 0.0007768 | 0.0019* | -0.01955 | 0.000715 |
-| Twitter16 | `MLP-BoW` | `BiGCN-Base+` | 25 | -0.01539 | 0.004032 | 0.01228* | -0.01601 | 0.008069 |
-| Twitter16 | `MLP-BoW` | `BiGCN-Plus-Clean` | 25 | -0.02862 | 1.977e-06 | 4.619e-05* | -0.02925 | 4.172e-06 |
-| Twitter16 | `RAGCL` | `BiGCN-Base` | 25 | +0.00245 | 0.3914 | 0.3476 | +0.00223 | 0.8325 |
-| Twitter16 | `RAGCL` | `BiGCN-Base+` | 25 | +0.00591 | 0.276 | 0.178 | +0.00578 | 0.2411 |
-| Twitter16 | `RAGCL` | `BiGCN-Plus-Clean` | 25 | -0.00733 | 0.007679 | 0.01402* | -0.00746 | 0.01874 |
-| Twitter16 | `TF-IDF-LR` | `BiGCN-Base` | 25 | -0.02057 | 0.006347 | 0.01016* | -0.01910 | 0.01355 |
-| Twitter16 | `TF-IDF-LR` | `BiGCN-Base+` | 25 | -0.01711 | 0.0008688 | 0.001618* | -0.01556 | 0.001816 |
-| Twitter16 | `TF-IDF-LR` | `BiGCN-Plus-Clean` | 25 | -0.03035 | 5.658e-05 | 0.0004625* | -0.02880 | 0.0002871 |
-| Twitter16 | `TF-IDF-Ridge` | `BiGCN-Base` | 25 | -0.01104 | 0.09739 | 0.07018 | -0.01089 | 0.1073 |
-| Twitter16 | `TF-IDF-Ridge` | `BiGCN-Base+` | 25 | -0.00758 | 0.1449 | 0.1893 | -0.00735 | 0.2099 |
-| Twitter16 | `TF-IDF-Ridge` | `BiGCN-Plus-Clean` | 25 | -0.02082 | 0.00123 | 0.002517* | -0.02059 | 0.002785 |
-| Twitter16 | `TF-IDF-SVC` | `BiGCN-Base` | 25 | -0.02912 | 4.029e-05 | 0.0002667* | -0.03271 | 1.83e-05 |
-| Twitter16 | `TF-IDF-SVC` | `BiGCN-Base+` | 25 | -0.02566 | 7.522e-06 | 0.0001187* | -0.02917 | 8.166e-06 |
-| Twitter16 | `TF-IDF-SVC` | `BiGCN-Plus-Clean` | 25 | -0.03890 | 1.482e-08 | 1.797e-05* | -0.04240 | 5.96e-08 |
+> **Ghi chú phương pháp luận:** Trong giao thức `5 seeds × 5 folds` (`N=25`), các fold trong cùng một lần chia chồng chéo `75%` tập huấn luyện và cùng lặp lại trên một tập dữ liệu, do đó kiểm định ghép cặp ngây thơ ở `N=25` làm giảm giả tạo sai số chuẩn. Bảng chính thức dùng hai kiểm định chuẩn cho Repeated K-Fold CV: **(1) Nadeau–Bengio Corrected Resampled t-test** (`ρ = 1/(K−1) = 0,25` cho 5-Fold CV, `df = 24`) và **(2) Seed-level Paired t-test & Wilcoxon trên trung bình từng hạt giống độc lập** (`N = 5` seeds; lưu ý với `N = 5`, mức p tối thiểu lý thuyết của Wilcoxon hai phía là `2 / 2^5 = 0,0625`). Giá trị `Naive-t / Naive-W (N=25)` chỉ giữ trong CSV để đối chiếu.
+
+| Dataset | Model A | Reference B | Runs / Seeds | ΔAcc (A-B) | NB-t p (Acc) | Seed-t p (Acc, N=5) | Seed-W p (Acc) | Seed Wins | ΔF1 (A-B) | NB-t p (F1) | Seed-t p (F1) |
+| :--- | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| Twitter15 | `BiGCN-BUOnly` | `BiGCN-Base` | 25/5 | -0.03812 | 0.01823* | 0.002306* | 0.0625 | 0/5 | -0.03771 | 0.01554 | 0.001851 |
+| Twitter15 | `BiGCN-BUOnly` | `BiGCN-Base+` | 25/5 | -0.02054 | 0.2152 | 0.004902* | 0.0625 | 0/5 | -0.02025 | 0.2033 | 0.003924 |
+| Twitter15 | `BiGCN-BUOnly` | `BiGCN-Plus-Clean` | 25/5 | -0.05772 | 0.001393* | 0.0005969* | 0.0625 | 0/5 | -0.05734 | 0.001001 | 0.0004762 |
+| Twitter15 | `BiGCN-Base` | `BiGCN-Base+` | 25/5 | +0.01758 | 0.08178 | 0.004487* | 0.0625 | 5/5 | +0.01746 | 0.08716 | 0.004547 |
+| Twitter15 | `BiGCN-Base` | `BiGCN-Plus-Clean` | 25/5 | -0.01960 | 0.01005* | 0.0007267* | 0.0625 | 0/5 | -0.01963 | 0.01074 | 0.0006809 |
+| Twitter15 | `BiGCN-Base+` | `BiGCN-Base` | 25/5 | -0.01758 | 0.08178 | 0.004487* | 0.0625 | 0/5 | -0.01746 | 0.08716 | 0.004547 |
+| Twitter15 | `BiGCN-Base+` | `BiGCN-Plus-Clean` | 25/5 | -0.03718 | 0.00134* | 0.0006565* | 0.0625 | 0/5 | -0.03709 | 0.001374 | 0.0006848 |
+| Twitter15 | `BiGCN-Base-AutoLOO` | `BiGCN-Base` | 25/5 | +0.02430 | 0.0008197* | 6.438e-05* | 0.0625 | 5/5 | +0.02426 | 0.0009139 | 5.918e-05 |
+| Twitter15 | `BiGCN-Base-AutoLOO` | `BiGCN-Base+` | 25/5 | +0.04188 | 0.0002049* | 0.0002382* | 0.0625 | 5/5 | +0.04172 | 0.0002172 | 0.0002511 |
+| Twitter15 | `BiGCN-Base-AutoLOO` | `BiGCN-Plus-Clean` | 25/5 | +0.00470 | 0.2786 | 0.005211* | 0.0625 | 5/5 | +0.00463 | 0.2813 | 0.005289 |
+| Twitter15 | `BiGCN-NoDropEdge` | `BiGCN-Base` | 25/5 | -0.00242 | 0.5915 | 0.1561 | 0.25 | 1/5 | -0.00242 | 0.5768 | 0.1517 |
+| Twitter15 | `BiGCN-NoDropEdge` | `BiGCN-Base+` | 25/5 | +0.01517 | 0.1713 | 0.01145* | 0.0625 | 5/5 | +0.01504 | 0.1731 | 0.01053 |
+| Twitter15 | `BiGCN-NoDropEdge` | `BiGCN-Plus-Clean` | 25/5 | -0.02201 | 0.0105* | 0.002557* | 0.0625 | 0/5 | -0.02205 | 0.01075 | 0.002401 |
+| Twitter15 | `BiGCN-NoRoot` | `BiGCN-Base` | 25/5 | -0.01154 | 0.2563 | 0.009733* | 0.0625 | 0/5 | -0.01101 | 0.2802 | 0.0124 |
+| Twitter15 | `BiGCN-NoRoot` | `BiGCN-Base+` | 25/5 | +0.00604 | 0.6312 | 0.0185* | 0.0625 | 5/5 | +0.00645 | 0.6051 | 0.01038 |
+| Twitter15 | `BiGCN-NoRoot` | `BiGCN-Plus-Clean` | 25/5 | -0.03114 | 0.006407* | 0.0008672* | 0.0625 | 0/5 | -0.03064 | 0.006916 | 0.0009824 |
+| Twitter15 | `BiGCN-Plus-B12` | `BiGCN-Base` | 25/5 | +0.00523 | 0.4631 | 0.1948 | 0.1875 | 4/5 | +0.00523 | 0.4634 | 0.1896 |
+| Twitter15 | `BiGCN-Plus-B12` | `BiGCN-Base+` | 25/5 | +0.02282 | 0.05903 | 0.007796* | 0.0625 | 5/5 | +0.02269 | 0.05938 | 0.008204 |
+| Twitter15 | `BiGCN-Plus-B12` | `BiGCN-Plus-Clean` | 25/5 | -0.01436 | 0.02067* | 0.002562* | 0.0625 | 0/5 | -0.01440 | 0.02076 | 0.002625 |
+| Twitter15 | `BiGCN-Plus-B1Only` | `BiGCN-Base` | 25/5 | +0.00188 | 0.7575 | 0.5205 | 0.6875 | 3/5 | +0.00174 | 0.7735 | 0.547 |
+| Twitter15 | `BiGCN-Plus-B1Only` | `BiGCN-Base+` | 25/5 | +0.01946 | 0.09509 | 0.003248* | 0.0625 | 5/5 | +0.01920 | 0.09807 | 0.003431 |
+| Twitter15 | `BiGCN-Plus-B1Only` | `BiGCN-Plus-Clean` | 25/5 | -0.01772 | 0.01434* | 0.001095* | 0.0625 | 0/5 | -0.01789 | 0.01319 | 0.0009467 |
+| Twitter15 | `BiGCN-Plus-B2Only` | `BiGCN-Base` | 25/5 | -0.00040 | 0.9589 | 0.9097 | 0.875 | 2/5 | -0.00033 | 0.9665 | 0.9266 |
+| Twitter15 | `BiGCN-Plus-B2Only` | `BiGCN-Base+` | 25/5 | +0.01718 | 0.1495 | 0.002602* | 0.0625 | 5/5 | +0.01713 | 0.1543 | 0.003313 |
+| Twitter15 | `BiGCN-Plus-B2Only` | `BiGCN-Plus-Clean` | 25/5 | -0.02000 | 0.006502* | 0.001784* | 0.0625 | 0/5 | -0.01996 | 0.007185 | 0.002005 |
+| Twitter15 | `BiGCN-Plus-Clean` | `BiGCN-Base` | 25/5 | +0.01960 | 0.01005* | 0.0007267* | 0.0625 | 5/5 | +0.01963 | 0.01074 | 0.0006809 |
+| Twitter15 | `BiGCN-Plus-Clean` | `BiGCN-Base+` | 25/5 | +0.03718 | 0.00134* | 0.0006565* | 0.0625 | 5/5 | +0.03709 | 0.001374 | 0.0006848 |
+| Twitter15 | `BiGCN-Plus-Clean-NoGraph` | `BiGCN-Base` | 25/5 | +0.01544 | 0.01061* | 0.0001199* | 0.0625 | 5/5 | +0.01545 | 0.01175 | 0.0001118 |
+| Twitter15 | `BiGCN-Plus-Clean-NoGraph` | `BiGCN-Base+` | 25/5 | +0.03302 | 0.001714* | 0.0008414* | 0.0625 | 5/5 | +0.03291 | 0.001828 | 0.0008239 |
+| Twitter15 | `BiGCN-Plus-Clean-NoGraph` | `BiGCN-Plus-Clean` | 25/5 | -0.00416 | 0.1467 | 0.03272* | 0.0625 | 0/5 | -0.00418 | 0.145 | 0.03083 |
+| Twitter15 | `BiGCN-Plus-UserID` | `BiGCN-Base` | 25/5 | +0.04832 | 2.872e-05* | 5.952e-05* | 0.0625 | 5/5 | +0.04802 | 3.318e-05 | 6.54e-05 |
+| Twitter15 | `BiGCN-Plus-UserID` | `BiGCN-Base+` | 25/5 | +0.06591 | 9.685e-06* | 2.285e-05* | 0.0625 | 5/5 | +0.06548 | 1.025e-05 | 2.536e-05 |
+| Twitter15 | `BiGCN-Plus-UserID` | `BiGCN-Plus-Clean` | 25/5 | +0.02872 | 0.0003397* | 0.0004239* | 0.0625 | 5/5 | +0.02839 | 0.0003988 | 0.0005184 |
+| Twitter15 | `BiGCN-TDOnly` | `BiGCN-Base` | 25/5 | -0.00886 | 0.1945 | 0.01337* | 0.0625 | 0/5 | -0.00852 | 0.2072 | 0.0147 |
+| Twitter15 | `BiGCN-TDOnly` | `BiGCN-Base+` | 25/5 | +0.00872 | 0.4397 | 0.007373* | 0.0625 | 5/5 | +0.00894 | 0.4284 | 0.006687 |
+| Twitter15 | `BiGCN-TDOnly` | `BiGCN-Plus-Clean` | 25/5 | -0.02846 | 0.0008731* | 0.0002974* | 0.0625 | 0/5 | -0.02815 | 0.001057 | 0.000358 |
+| Twitter15 | `EBGCN` | `BiGCN-Base` | 25/5 | +0.00295 | 0.6218 | 0.2789 | 0.375 | 4/5 | +0.00294 | 0.6281 | 0.2842 |
+| Twitter15 | `EBGCN` | `BiGCN-Base+` | 25/5 | +0.02054 | 0.05868 | 0.0004511* | 0.0625 | 5/5 | +0.02040 | 0.05821 | 0.0005045 |
+| Twitter15 | `EBGCN` | `BiGCN-Plus-Clean` | 25/5 | -0.01664 | 0.01853* | 0.002188* | 0.0625 | 0/5 | -0.01669 | 0.01899 | 0.002375 |
+| Twitter15 | `EBGCN-AutoLOO` | `BiGCN-Base` | 25/5 | +0.02430 | 6.968e-05* | 7.038e-05* | 0.0625 | 5/5 | +0.02422 | 0.0001051 | 9.087e-05 |
+| Twitter15 | `EBGCN-AutoLOO` | `BiGCN-Base+` | 25/5 | +0.04188 | 0.0001823* | 0.0002235* | 0.0625 | 5/5 | +0.04168 | 0.0002035 | 0.0002433 |
+| Twitter15 | `EBGCN-AutoLOO` | `BiGCN-Plus-Clean` | 25/5 | +0.00470 | 0.4011 | 0.0373* | 0.0625 | 5/5 | +0.00459 | 0.4081 | 0.04018 |
+| Twitter15 | `GAT-Single` | `BiGCN-Base` | 25/5 | -0.02711 | 0.008602* | 0.008355* | 0.0625 | 0/5 | -0.02666 | 0.008885 | 0.008954 |
+| Twitter15 | `GAT-Single` | `BiGCN-Base+` | 25/5 | -0.00953 | 0.4467 | 0.1918 | 0.125 | 0/5 | -0.00920 | 0.4561 | 0.2002 |
+| Twitter15 | `GAT-Single` | `BiGCN-Plus-Clean` | 25/5 | -0.04671 | 0.0003498* | 0.001222* | 0.0625 | 0/5 | -0.04629 | 0.0003044 | 0.001179 |
+| Twitter15 | `GCN-Single` | `BiGCN-Base` | 25/5 | -0.09007 | 2.417e-06* | 5.591e-05* | 0.0625 | 0/5 | -0.08993 | 2.077e-06 | 5.484e-05 |
+| Twitter15 | `GCN-Single` | `BiGCN-Base+` | 25/5 | -0.07248 | 0.0002051* | 5.266e-05* | 0.0625 | 0/5 | -0.07247 | 0.0001966 | 4.681e-05 |
+| Twitter15 | `GCN-Single` | `BiGCN-Plus-Clean` | 25/5 | -0.10966 | 2.283e-07* | 3.131e-05* | 0.0625 | 0/5 | -0.10956 | 2.246e-07 | 3.214e-05 |
+| Twitter15 | `GraphSAGE-Single` | `BiGCN-Base` | 25/5 | -0.00899 | 0.2833 | 0.009774* | 0.0625 | 0/5 | -0.00869 | 0.2943 | 0.01247 |
+| Twitter15 | `GraphSAGE-Single` | `BiGCN-Base+` | 25/5 | +0.00859 | 0.5276 | 0.02992* | 0.0625 | 5/5 | +0.00877 | 0.5189 | 0.02716 |
+| Twitter15 | `GraphSAGE-Single` | `BiGCN-Plus-Clean` | 25/5 | -0.02859 | 0.003437* | 0.001086* | 0.0625 | 0/5 | -0.02832 | 0.003907 | 0.00133 |
+| Twitter15 | `MLP-BoW` | `BiGCN-Base` | 25/5 | -0.02456 | 0.04264* | 0.007809* | 0.0625 | 0/5 | -0.02464 | 0.0451 | 0.009561 |
+| Twitter15 | `MLP-BoW` | `BiGCN-Base+` | 25/5 | -0.00698 | 0.5467 | 0.06138 | 0.0625 | 0/5 | -0.00718 | 0.5418 | 0.08047 |
+| Twitter15 | `MLP-BoW` | `BiGCN-Plus-Clean` | 25/5 | -0.04416 | 9.978e-05* | 0.0009882* | 0.0625 | 0/5 | -0.04427 | 0.0001205 | 0.00115 |
+| Twitter15 | `RAGCL` | `BiGCN-Base` | 25/5 | -0.00094 | 0.8506 | 0.6458 | 0.625 | 2/5 | -0.00087 | 0.8603 | 0.6711 |
+| Twitter15 | `RAGCL` | `BiGCN-Base+` | 25/5 | +0.01664 | 0.1288 | 0.0002245* | 0.0625 | 5/5 | +0.01659 | 0.1306 | 0.0002096 |
+| Twitter15 | `RAGCL` | `BiGCN-Plus-Clean` | 25/5 | -0.02054 | 0.01951* | 0.001599* | 0.0625 | 0/5 | -0.02050 | 0.01948 | 0.001634 |
+| Twitter15 | `RAGCL-AutoLOO` | `BiGCN-Base` | 25/5 | +0.01973 | 0.0031* | 0.0004908* | 0.0625 | 5/5 | +0.01967 | 0.003721 | 0.0004742 |
+| Twitter15 | `RAGCL-AutoLOO` | `BiGCN-Base+` | 25/5 | +0.03732 | 0.00043* | 5.976e-05* | 0.0625 | 5/5 | +0.03713 | 0.0004563 | 6.605e-05 |
+| Twitter15 | `RAGCL-AutoLOO` | `BiGCN-Plus-Clean` | 25/5 | +0.00013 | 0.9823 | 0.9504 | 0.875 | 3/5 | +0.00004 | 0.9942 | 0.9837 |
+| Twitter15 | `TF-IDF-LR` | `BiGCN-Base` | 25/5 | -0.01154 | 0.3653 | 0.06226 | 0.125 | 1/5 | -0.00979 | 0.4383 | 0.08998 |
+| Twitter15 | `TF-IDF-LR` | `BiGCN-Base+` | 25/5 | +0.00604 | 0.5848 | 0.05948 | 0.125 | 4/5 | +0.00767 | 0.4826 | 0.02409 |
+| Twitter15 | `TF-IDF-LR` | `BiGCN-Plus-Clean` | 25/5 | -0.03114 | 0.005852* | 0.002038* | 0.0625 | 0/5 | -0.02942 | 0.007851 | 0.002441 |
+| Twitter15 | `TF-IDF-Ridge` | `BiGCN-Base` | 25/5 | -0.00523 | 0.6827 | 0.4309 | 0.8125 | 3/5 | -0.00462 | 0.7163 | 0.4836 |
+| Twitter15 | `TF-IDF-Ridge` | `BiGCN-Base+` | 25/5 | +0.01235 | 0.2831 | 0.0217* | 0.0625 | 5/5 | +0.01284 | 0.2649 | 0.01958 |
+| Twitter15 | `TF-IDF-Ridge` | `BiGCN-Plus-Clean` | 25/5 | -0.02483 | 0.04764* | 0.0192* | 0.0625 | 0/5 | -0.02425 | 0.05029 | 0.02065 |
+| Twitter15 | `TF-IDF-Ridge-AutoLOO` | `BiGCN-Base` | 25/5 | -0.00711 | 0.6051 | 0.2758 | 0.8125 | 3/5 | -0.00634 | 0.6406 | 0.3237 |
+| Twitter15 | `TF-IDF-Ridge-AutoLOO` | `BiGCN-Base+` | 25/5 | +0.01047 | 0.3947 | 0.02099* | 0.0625 | 5/5 | +0.01112 | 0.3629 | 0.01762 |
+| Twitter15 | `TF-IDF-Ridge-AutoLOO` | `BiGCN-Plus-Clean` | 25/5 | -0.02671 | 0.04456* | 0.0133* | 0.0625 | 0/5 | -0.02597 | 0.04744 | 0.01465 |
+| Twitter15 | `TF-IDF-SVC` | `BiGCN-Base` | 25/5 | -0.00792 | 0.5644 | 0.277 | 0.625 | 2/5 | -0.00683 | 0.6146 | 0.3333 |
+| Twitter15 | `TF-IDF-SVC` | `BiGCN-Base+` | 25/5 | +0.00966 | 0.4157 | 0.06081 | 0.125 | 4/5 | +0.01063 | 0.368 | 0.04384 |
+| Twitter15 | `TF-IDF-SVC` | `BiGCN-Plus-Clean` | 25/5 | -0.02752 | 0.02667* | 0.0125* | 0.0625 | 0/5 | -0.02646 | 0.02963 | 0.0139 |
+| Twitter16 | `BiGCN-BUOnly` | `BiGCN-Base` | 25/5 | -0.11567 | 0.000395* | 0.0001421* | 0.0625 | 0/5 | -0.11625 | 0.0004595 | 0.0001407 |
+| Twitter16 | `BiGCN-BUOnly` | `BiGCN-Base+` | 25/5 | -0.11467 | 0.0001093* | 0.0001228* | 0.0625 | 0/5 | -0.11507 | 0.0001336 | 0.0001398 |
+| Twitter16 | `BiGCN-BUOnly` | `BiGCN-Plus-Clean` | 25/5 | -0.12764 | 8.93e-05* | 0.0001074* | 0.0625 | 0/5 | -0.12789 | 9.254e-05 | 9.969e-05 |
+| Twitter16 | `BiGCN-Base` | `BiGCN-Base+` | 25/5 | +0.00099 | 0.9411 | 0.8131 | 0.8125 | 3/5 | +0.00119 | 0.9303 | 0.7837 |
+| Twitter16 | `BiGCN-Base` | `BiGCN-Plus-Clean` | 25/5 | -0.01198 | 0.08855 | 0.002561* | 0.0625 | 0/5 | -0.01164 | 0.09453 | 0.003002 |
+| Twitter16 | `BiGCN-Base+` | `BiGCN-Base` | 25/5 | -0.00099 | 0.9411 | 0.8131 | 0.8125 | 2/5 | -0.00119 | 0.9303 | 0.7837 |
+| Twitter16 | `BiGCN-Base+` | `BiGCN-Plus-Clean` | 25/5 | -0.01297 | 0.3597 | 0.07634 | 0.125 | 1/5 | -0.01283 | 0.3716 | 0.08185 |
+| Twitter16 | `BiGCN-Base-AutoLOO` | `BiGCN-Base` | 25/5 | +0.01466 | 0.03732* | 0.0007763* | 0.0625 | 5/5 | +0.01429 | 0.04339 | 0.000903 |
+| Twitter16 | `BiGCN-Base-AutoLOO` | `BiGCN-Base+` | 25/5 | +0.01566 | 0.207 | 0.0397* | 0.125 | 4/5 | +0.01548 | 0.2138 | 0.04248 |
+| Twitter16 | `BiGCN-Base-AutoLOO` | `BiGCN-Plus-Clean` | 25/5 | +0.00269 | 0.6467 | 0.01089* | 0.0625 | 5/5 | +0.00265 | 0.651 | 0.01238 |
+| Twitter16 | `BiGCN-NoDropEdge` | `BiGCN-Base` | 25/5 | +0.00074 | 0.8833 | 0.7848 | 0.8125 | 2/5 | +0.00043 | 0.9316 | 0.8702 |
+| Twitter16 | `BiGCN-NoDropEdge` | `BiGCN-Base+` | 25/5 | +0.00173 | 0.9032 | 0.707 | 0.8125 | 3/5 | +0.00162 | 0.9097 | 0.7219 |
+| Twitter16 | `BiGCN-NoDropEdge` | `BiGCN-Plus-Clean` | 25/5 | -0.01124 | 0.1356 | 0.01847* | 0.0625 | 0/5 | -0.01120 | 0.1398 | 0.01923 |
+| Twitter16 | `BiGCN-NoRoot` | `BiGCN-Base` | 25/5 | +0.00171 | 0.8694 | 0.5952 | 0.75 | 2/5 | +0.00238 | 0.8178 | 0.4598 |
+| Twitter16 | `BiGCN-NoRoot` | `BiGCN-Base+` | 25/5 | +0.00271 | 0.861 | 0.5858 | 0.8125 | 3/5 | +0.00356 | 0.8178 | 0.4659 |
+| Twitter16 | `BiGCN-NoRoot` | `BiGCN-Plus-Clean` | 25/5 | -0.01026 | 0.283 | 0.06774 | 0.125 | 1/5 | -0.00926 | 0.3381 | 0.09112 |
+| Twitter16 | `BiGCN-Plus-B12` | `BiGCN-Base` | 25/5 | +0.00342 | 0.6002 | 0.2993 | 0.3125 | 3/5 | +0.00320 | 0.6178 | 0.3257 |
+| Twitter16 | `BiGCN-Plus-B12` | `BiGCN-Base+` | 25/5 | +0.00442 | 0.7677 | 0.4576 | 0.625 | 3/5 | +0.00439 | 0.7712 | 0.4666 |
+| Twitter16 | `BiGCN-Plus-B12` | `BiGCN-Plus-Clean` | 25/5 | -0.00856 | 0.1414 | 0.02597* | 0.0625 | 0/5 | -0.00844 | 0.1452 | 0.02696 |
+| Twitter16 | `BiGCN-Plus-B1Only` | `BiGCN-Base` | 25/5 | +0.00196 | 0.7846 | 0.431 | 0.75 | 2/5 | +0.00171 | 0.8094 | 0.4805 |
+| Twitter16 | `BiGCN-Plus-B1Only` | `BiGCN-Base+` | 25/5 | +0.00295 | 0.8328 | 0.4884 | 0.625 | 3/5 | +0.00289 | 0.8359 | 0.5075 |
+| Twitter16 | `BiGCN-Plus-B1Only` | `BiGCN-Plus-Clean` | 25/5 | -0.01002 | 0.1821 | 0.01579* | 0.0625 | 0/5 | -0.00993 | 0.181 | 0.01441 |
+| Twitter16 | `BiGCN-Plus-B2Only` | `BiGCN-Base` | 25/5 | -0.00147 | 0.8585 | 0.4771 | 0.625 | 2/5 | -0.00210 | 0.7964 | 0.3044 |
+| Twitter16 | `BiGCN-Plus-B2Only` | `BiGCN-Base+` | 25/5 | -0.00047 | 0.9792 | 0.9274 | 1 | 2/5 | -0.00091 | 0.9598 | 0.8605 |
+| Twitter16 | `BiGCN-Plus-B2Only` | `BiGCN-Plus-Clean` | 25/5 | -0.01344 | 0.07102 | 0.002259* | 0.0625 | 0/5 | -0.01374 | 0.0641 | 0.001926 |
+| Twitter16 | `BiGCN-Plus-Clean` | `BiGCN-Base` | 25/5 | +0.01198 | 0.08855 | 0.002561* | 0.0625 | 5/5 | +0.01164 | 0.09453 | 0.003002 |
+| Twitter16 | `BiGCN-Plus-Clean` | `BiGCN-Base+` | 25/5 | +0.01297 | 0.3597 | 0.07634 | 0.125 | 4/5 | +0.01283 | 0.3716 | 0.08185 |
+| Twitter16 | `BiGCN-Plus-Clean-NoGraph` | `BiGCN-Base` | 25/5 | +0.00928 | 0.1842 | 0.001796* | 0.0625 | 5/5 | +0.00899 | 0.1976 | 0.002051 |
+| Twitter16 | `BiGCN-Plus-Clean-NoGraph` | `BiGCN-Base+` | 25/5 | +0.01028 | 0.4807 | 0.1093 | 0.1875 | 4/5 | +0.01017 | 0.4882 | 0.1161 |
+| Twitter16 | `BiGCN-Plus-Clean-NoGraph` | `BiGCN-Plus-Clean` | 25/5 | -0.00269 | 0.5527 | 0.06261 | 0.125 | 1/5 | -0.00265 | 0.5587 | 0.0577 |
+| Twitter16 | `BiGCN-Plus-UserID` | `BiGCN-Base` | 25/5 | +0.03348 | 0.004833* | 7.271e-05* | 0.0625 | 5/5 | +0.03272 | 0.005858 | 8.364e-05 |
+| Twitter16 | `BiGCN-Plus-UserID` | `BiGCN-Base+` | 25/5 | +0.03447 | 0.004851* | 0.003327* | 0.0625 | 5/5 | +0.03391 | 0.005733 | 0.00385 |
+| Twitter16 | `BiGCN-Plus-UserID` | `BiGCN-Plus-Clean` | 25/5 | +0.02150 | 0.03872* | 1.332e-05* | 0.0625 | 5/5 | +0.02108 | 0.0443 | 1.103e-05 |
+| Twitter16 | `BiGCN-TDOnly` | `BiGCN-Base` | 25/5 | -0.00757 | 0.4384 | 0.01327* | 0.0625 | 0/5 | -0.00764 | 0.4349 | 0.009776 |
+| Twitter16 | `BiGCN-TDOnly` | `BiGCN-Base+` | 25/5 | -0.00658 | 0.6737 | 0.2158 | 0.3125 | 2/5 | -0.00645 | 0.6786 | 0.2267 |
+| Twitter16 | `BiGCN-TDOnly` | `BiGCN-Plus-Clean` | 25/5 | -0.01955 | 0.0487* | 0.0005466* | 0.0625 | 0/5 | -0.01928 | 0.05315 | 0.000498 |
+| Twitter16 | `EBGCN` | `BiGCN-Base` | 25/5 | -0.00170 | 0.8374 | 0.7444 | 1 | 2/5 | -0.00185 | 0.8209 | 0.7169 |
+| Twitter16 | `EBGCN` | `BiGCN-Base+` | 25/5 | -0.00071 | 0.9624 | 0.8753 | 0.625 | 1/5 | -0.00067 | 0.9646 | 0.8796 |
+| Twitter16 | `EBGCN` | `BiGCN-Plus-Clean` | 25/5 | -0.01368 | 0.1444 | 0.05552 | 0.125 | 0/5 | -0.01349 | 0.1484 | 0.05314 |
+| Twitter16 | `EBGCN-AutoLOO` | `BiGCN-Base` | 25/5 | +0.01418 | 0.06779 | 0.001663* | 0.0625 | 5/5 | +0.01389 | 0.07171 | 0.001852 |
+| Twitter16 | `EBGCN-AutoLOO` | `BiGCN-Base+` | 25/5 | +0.01517 | 0.2728 | 0.04547* | 0.125 | 4/5 | +0.01507 | 0.2805 | 0.04982 |
+| Twitter16 | `EBGCN-AutoLOO` | `BiGCN-Plus-Clean` | 25/5 | +0.00220 | 0.7329 | 0.2868 | 0.4375 | 4/5 | +0.00225 | 0.7288 | 0.2775 |
+| Twitter16 | `GAT-Single` | `BiGCN-Base` | 25/5 | -0.01687 | 0.0548 | 0.0007163* | 0.0625 | 0/5 | -0.01630 | 0.06887 | 0.001485 |
+| Twitter16 | `GAT-Single` | `BiGCN-Base+` | 25/5 | -0.01588 | 0.2502 | 0.03068* | 0.0625 | 0/5 | -0.01511 | 0.2818 | 0.04368 |
+| Twitter16 | `GAT-Single` | `BiGCN-Plus-Clean` | 25/5 | -0.02885 | 0.01195* | 0.0002774* | 0.0625 | 0/5 | -0.02794 | 0.01496 | 0.0004154 |
+| Twitter16 | `GCN-Single` | `BiGCN-Base` | 25/5 | -0.18142 | 1.843e-07* | 3.234e-05* | 0.0625 | 0/5 | -0.18638 | 2.423e-07 | 3.717e-05 |
+| Twitter16 | `GCN-Single` | `BiGCN-Base+` | 25/5 | -0.18043 | 8.234e-08* | 0.0001388* | 0.0625 | 0/5 | -0.18519 | 1.367e-07 | 0.0001536 |
+| Twitter16 | `GCN-Single` | `BiGCN-Plus-Clean` | 25/5 | -0.19340 | 3.062e-08* | 1.317e-05* | 0.0625 | 0/5 | -0.19802 | 4.193e-08 | 1.596e-05 |
+| Twitter16 | `GraphSAGE-Single` | `BiGCN-Base` | 25/5 | -0.00685 | 0.4625 | 0.009683* | 0.0625 | 0/5 | -0.00769 | 0.4103 | 0.005824 |
+| Twitter16 | `GraphSAGE-Single` | `BiGCN-Base+` | 25/5 | -0.00586 | 0.7013 | 0.1793 | 0.1875 | 1/5 | -0.00650 | 0.6758 | 0.1568 |
+| Twitter16 | `GraphSAGE-Single` | `BiGCN-Plus-Clean` | 25/5 | -0.01883 | 0.01342* | 0.001239* | 0.0625 | 0/5 | -0.01933 | 0.0117 | 0.001071 |
+| Twitter16 | `MLP-BoW` | `BiGCN-Base` | 25/5 | -0.02251 | 0.02743* | 0.004365* | 0.0625 | 0/5 | -0.02363 | 0.02323 | 0.004369 |
+| Twitter16 | `MLP-BoW` | `BiGCN-Base+` | 25/5 | -0.02152 | 0.1698 | 0.02429* | 0.0625 | 0/5 | -0.02244 | 0.1567 | 0.02411 |
+| Twitter16 | `MLP-BoW` | `BiGCN-Plus-Clean` | 25/5 | -0.03449 | 0.000974* | 0.0004471* | 0.0625 | 0/5 | -0.03527 | 0.0009271 | 0.0004529 |
+| Twitter16 | `RAGCL` | `BiGCN-Base` | 25/5 | -0.00366 | 0.5628 | 0.2185 | 0.5 | 2/5 | -0.00408 | 0.5098 | 0.1671 |
+| Twitter16 | `RAGCL` | `BiGCN-Base+` | 25/5 | -0.00266 | 0.8327 | 0.4225 | 0.625 | 2/5 | -0.00289 | 0.82 | 0.3735 |
+| Twitter16 | `RAGCL` | `BiGCN-Plus-Clean` | 25/5 | -0.01563 | 0.05896 | 0.01189* | 0.0625 | 0/5 | -0.01572 | 0.05718 | 0.01142 |
+| Twitter16 | `RAGCL-AutoLOO` | `BiGCN-Base` | 25/5 | +0.01369 | 0.05356 | 0.001311* | 0.0625 | 5/5 | +0.01322 | 0.06038 | 0.001409 |
+| Twitter16 | `RAGCL-AutoLOO` | `BiGCN-Base+` | 25/5 | +0.01469 | 0.2299 | 0.004409* | 0.0625 | 5/5 | +0.01440 | 0.2403 | 0.005119 |
+| Twitter16 | `RAGCL-AutoLOO` | `BiGCN-Plus-Clean` | 25/5 | +0.00172 | 0.8087 | 0.6205 | 0.8125 | 2/5 | +0.00158 | 0.8233 | 0.6485 |
+| Twitter16 | `TF-IDF-LR` | `BiGCN-Base` | 25/5 | -0.02425 | 0.1743 | 0.001953* | 0.0625 | 0/5 | -0.02335 | 0.1954 | 0.002218 |
+| Twitter16 | `TF-IDF-LR` | `BiGCN-Base+` | 25/5 | -0.02326 | 0.1488 | 0.002728* | 0.0625 | 0/5 | -0.02216 | 0.1607 | 0.003236 |
+| Twitter16 | `TF-IDF-LR` | `BiGCN-Plus-Clean` | 25/5 | -0.03623 | 0.04302* | 0.001484* | 0.0625 | 0/5 | -0.03499 | 0.05258 | 0.001733 |
+| Twitter16 | `TF-IDF-Ridge` | `BiGCN-Base` | 25/5 | -0.01861 | 0.2182 | 0.001265* | 0.0625 | 0/5 | -0.01885 | 0.2197 | 0.0008473 |
+| Twitter16 | `TF-IDF-Ridge` | `BiGCN-Base+` | 25/5 | -0.01762 | 0.1638 | 0.006144* | 0.0625 | 0/5 | -0.01766 | 0.1579 | 0.007827 |
+| Twitter16 | `TF-IDF-Ridge` | `BiGCN-Plus-Clean` | 25/5 | -0.03059 | 0.05418 | 0.001153* | 0.0625 | 0/5 | -0.03049 | 0.05817 | 0.001013 |
+| Twitter16 | `TF-IDF-Ridge-AutoLOO` | `BiGCN-Base` | 25/5 | -0.01691 | 0.2695 | 0.0003239* | 0.0625 | 0/5 | -0.01709 | 0.2712 | 0.0001908 |
+| Twitter16 | `TF-IDF-Ridge-AutoLOO` | `BiGCN-Base+` | 25/5 | -0.01591 | 0.232 | 0.01796* | 0.0625 | 0/5 | -0.01591 | 0.2213 | 0.01939 |
+| Twitter16 | `TF-IDF-Ridge-AutoLOO` | `BiGCN-Plus-Clean` | 25/5 | -0.02889 | 0.07336 | 0.0002094* | 0.0625 | 0/5 | -0.02873 | 0.07825 | 0.0001951 |
+| Twitter16 | `TF-IDF-SVC` | `BiGCN-Base` | 25/5 | -0.01642 | 0.3292 | 0.02873* | 0.0625 | 0/5 | -0.01641 | 0.3329 | 0.02606 |
+| Twitter16 | `TF-IDF-SVC` | `BiGCN-Base+` | 25/5 | -0.01543 | 0.3342 | 0.03282* | 0.0625 | 0/5 | -0.01522 | 0.3291 | 0.03376 |
+| Twitter16 | `TF-IDF-SVC` | `BiGCN-Plus-Clean` | 25/5 | -0.02840 | 0.09971 | 0.009624* | 0.0625 | 0/5 | -0.02805 | 0.1051 | 0.009429 |

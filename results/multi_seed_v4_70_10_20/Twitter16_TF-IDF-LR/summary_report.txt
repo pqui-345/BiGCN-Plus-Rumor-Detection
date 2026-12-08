@@ -1,0 +1,16 @@
+Dataset: Twitter16 | Model: TF-IDF-LR
+Device: cuda | Primary Eval: last
+Seeds (5): [42, 43, 44, 45, 46] | Folds (5): [0, 1, 2, 3, 4] | Total Runs: 25
+Mean Time: 1.2144 s/ep (or fold)
+----------------------------------------------------------------
+Accuracy          : 0.8278 +/- 0.0302 (seed-std=0.0063)
+Macro-Precision   : 0.8393 +/- 0.0301 (seed-std=0.0067)
+Macro-Recall      : 0.8278 +/- 0.0303 (seed-std=0.0064)
+Macro-F1          : 0.8296 +/- 0.0298 (seed-std=0.0062)
+F1-NR             : 0.7584 +/- 0.0464 (seed-std=0.0058)
+F1-FR             : 0.7996 +/- 0.0426 (seed-std=0.0089)
+F1-TR             : 0.9068 +/- 0.0215 (seed-std=0.0103)
+F1-UR             : 0.8536 +/- 0.0439 (seed-std=0.0142)
+Cohen-Kappa       : 0.7705 +/- 0.0403 (seed-std=0.0084)
+MCC               : 0.7731 +/- 0.0404 (seed-std=0.0084)
+AUC-ROC           : 0.9587 +/- 0.0097 (seed-std=0.0014)

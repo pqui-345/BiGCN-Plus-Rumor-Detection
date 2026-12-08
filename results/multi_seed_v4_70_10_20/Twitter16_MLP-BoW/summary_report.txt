@@ -1,0 +1,16 @@
+Dataset: Twitter16 | Model: MLP-BoW
+Device: cuda | Primary Eval: last
+Seeds (5): [42, 43, 44, 45, 46] | Folds (5): [0, 1, 2, 3, 4] | Total Runs: 25
+Mean Time: 0.0476 s/ep (or fold)
+----------------------------------------------------------------
+Accuracy          : 0.8296 +/- 0.0236 (seed-std=0.0091)
+Macro-Precision   : 0.8326 +/- 0.0242 (seed-std=0.0101)
+Macro-Recall      : 0.8296 +/- 0.0237 (seed-std=0.0091)
+Macro-F1          : 0.8293 +/- 0.0239 (seed-std=0.0095)
+F1-NR             : 0.7377 +/- 0.0425 (seed-std=0.0151)
+F1-FR             : 0.8203 +/- 0.0386 (seed-std=0.0138)
+F1-TR             : 0.8977 +/- 0.0299 (seed-std=0.0066)
+F1-UR             : 0.8616 +/- 0.0350 (seed-std=0.0125)
+Cohen-Kappa       : 0.7728 +/- 0.0314 (seed-std=0.0121)
+MCC               : 0.7739 +/- 0.0314 (seed-std=0.0121)
+AUC-ROC           : 0.9634 +/- 0.0089 (seed-std=0.0025)

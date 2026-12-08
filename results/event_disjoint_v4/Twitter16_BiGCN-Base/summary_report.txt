@@ -1,0 +1,16 @@
+Dataset: Twitter16 | Model: BiGCN-Base
+Device: cuda | Primary Eval: last
+Seeds (5): [42, 43, 44, 45, 46] | Folds (5): [0, 1, 2, 3, 4] | Total Runs: 25
+Mean Time: 0.1425 s/ep (or fold)
+----------------------------------------------------------------
+Accuracy          : 0.4370 +/- 0.0865 (seed-std=0.0328)
+Macro-Precision   : 0.4649 +/- 0.1333 (seed-std=0.0486)
+Macro-Recall      : 0.4373 +/- 0.0866 (seed-std=0.0327)
+Macro-F1          : 0.3819 +/- 0.1058 (seed-std=0.0413)
+F1-NR             : 0.5284 +/- 0.0878 (seed-std=0.0392)
+F1-FR             : 0.2857 +/- 0.1523 (seed-std=0.0588)
+F1-TR             : 0.5006 +/- 0.2526 (seed-std=0.1040)
+F1-UR             : 0.2129 +/- 0.1636 (seed-std=0.0350)
+Cohen-Kappa       : 0.2493 +/- 0.1154 (seed-std=0.0437)
+MCC               : 0.2854 +/- 0.1153 (seed-std=0.0436)
+AUC-ROC           : 0.7297 +/- 0.0705 (seed-std=0.0220)
